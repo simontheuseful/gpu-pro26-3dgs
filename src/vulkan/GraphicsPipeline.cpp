@@ -28,7 +28,7 @@ void GraphicsPipeline::create(Device const& device, SwapChain const& swapChain)
 {
     // VulkanTutorial.exe is inside the Debug folder, so first we need to exit it to get to the shaders folder
     std::cout << "current path" << std::filesystem::current_path() << std::endl;
-    vk::raii::ShaderModule shaderModule = createShaderModule(readFile("build/gpu-pro26-3dgs/shaders/shader.spv"), device);
+    vk::raii::ShaderModule shaderModule = createShaderModule(readFile(SHADER_DIR "shader.spv"), device);
 
     // the member pSpecializationInfo allows to specify shader constants
     vk::PipelineShaderStageCreateInfo vertShaderStageInfo{ .stage = vk::ShaderStageFlagBits::eVertex, .module = shaderModule,  .pName = "vertMain" };
