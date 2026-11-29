@@ -24,7 +24,7 @@ static std::vector<char> readFile(const std::string& filename){
     return buffer;
 }
 
-void GraphicsPipeline::create(Device const& device, SwapChain const& swapChain)
+void GraphicsPipeline::create(Device const& device, SwapChain const& swapChain, DescriptorSetLayout const& descriptorSetLayout)
 {
     // VulkanTutorial.exe is inside the Debug folder, so first we need to exit it to get to the shaders folder
     std::cout << "current path" << std::filesystem::current_path() << std::endl;
@@ -45,7 +45,7 @@ void GraphicsPipeline::create(Device const& device, SwapChain const& swapChain)
                                                 .rasterizerDiscardEnable = vk::False, // if true, geometry never passes through rasterizer 
                                                 .polygonMode             = vk::PolygonMode::eFill, // fill the area of polygon with fragments (could also be set to just lines or vertices)
                                                 .cullMode                = vk::CullModeFlagBits::eBack, // type of culling 
-                                                .frontFace               = vk::FrontFace::eClockwise,
+                                                .frontFace               = vk::FrontFace::eCounterClockwise,
                                                 .depthBiasEnable         = vk::False, // rasterizer can not alter depth values
                                                 .lineWidth               = 1.0f};
 
@@ -63,7 +63,12 @@ void GraphicsPipeline::create(Device const& device, SwapChain const& swapChain)
     std::vector<vk::DynamicState>      dynamicStates = {vk::DynamicState::eViewport, vk::DynamicState::eScissor};
     vk::PipelineDynamicStateCreateInfo dynamicState{.dynamicStateCount = static_cast<uint32_t>(dynamicStates.size()), .pDynamicStates = dynamicStates.data()};
 
-    vk::PipelineLayoutCreateInfo pipelineLayoutInfo{.setLayoutCount = 0, .pushConstantRangeCount = 0};
+    // TODO: check setLayoutCount and make it no bug prone
+    vk::PipelineLayoutCreateInfo pipelineLayoutInfo{
+        .setLayoutCount = 1,
+        .pSetLayouts = &*descriptorSetLayout.getDescriptorSetLayout(),
+        .pushConstantRangeCount = 0,
+    };
     pipelineLayout = vk::raii::PipelineLayout(device.getLogical(), pipelineLayoutInfo);
 
     // reference each stage of the pipeline

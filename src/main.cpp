@@ -1,6 +1,10 @@
 #include "vulkan/VulkanInclude.hpp"
 #include "vulkan/Device.hpp"
 #include "vulkan/SwapChain.hpp"
+#include "vulkan/DescriptorSetLayout.hpp"
+#include "vulkan/DescriptorPool.hpp"
+#include "vulkan/buffers/UniformBuffer.hpp"
+#include "vulkan/DescriptorSet.hpp"
 #include "vulkan/GraphicsPipeline.hpp"
 #include "vulkan/CommandBuffer.hpp"
 
@@ -12,6 +16,9 @@
 #include <limits>
 #include <algorithm>
 
+
+// compile time evaluation of this expression 
+constexpr uint8_t MAX_FRAMES_IN_FLIGHT = 2;
 
 // enable validation layers for debug checking only when on Debug mode (NDEBUG)
 const std::vector<char const*> validationLayers={
@@ -46,7 +53,11 @@ class HelloTriangleApplication
 	// and swapchain, buffers before the device
 	Device device; 
 	SwapChain swapChain;
+	DescriptorSetLayout descriptorSetLayout;
 	GraphicsPipeline graphicsPipeline;
+	UniformBuffer uniformBuffer;
+	DescriptorPool descriptorPool;
+	DescriptorSet descriptorSet;
 	CommandBuffer commandBuffer;
 
 	vk::raii::Semaphore presentCompleteSemaphore = nullptr;
@@ -60,8 +71,14 @@ class HelloTriangleApplication
 		createSurface();
 		device.create(instance, surface); // picks physical device and crates logical
 		swapChain.create(device, window.getWindow(), surface); //create image Views inside
-		graphicsPipeline.create(device, swapChain);
-		commandBuffer.create(device);
+		descriptorSetLayout.create(device);
+		graphicsPipeline.create(device, swapChain, descriptorSetLayout);
+		commandBuffer.createCommandPool(device);
+		uniformBuffer.create(MAX_FRAMES_IN_FLIGHT, device);
+		// TODO create vertex, index buffers?
+		descriptorPool.create(MAX_FRAMES_IN_FLIGHT, device, descriptorSetLayout);
+		descriptorSet.create(MAX_FRAMES_IN_FLIGHT, descriptorSetLayout, descriptorPool, device, uniformBuffer);
+		commandBuffer.createCommandBuffer(device);
 		createSyncObjects();
 	}
 
@@ -78,6 +95,7 @@ class HelloTriangleApplication
 
 	void drawFrame()
 	{
+		uint32_t frameIndex = commandBuffer.getFrameIndex();
 		auto fenceResult = device.getLogical().waitForFences(*drawFence, vk::True, UINT64_MAX);
 		if (fenceResult != vk::Result::eSuccess)
 		{
@@ -87,11 +105,15 @@ class HelloTriangleApplication
 
 		auto [result, imageIndex] = swapChain.getSwapChain().acquireNextImage(UINT64_MAX, *presentCompleteSemaphore, nullptr);
 
-		commandBuffer.recordCommandBuffer(imageIndex, swapChain, graphicsPipeline);
+		commandBuffer.recordCommandBuffer(imageIndex, swapChain, graphicsPipeline, descriptorSet);
 
 		device.getQueue().waitIdle();        // NOTE: for simplicity, wait for the queue to be idle before starting the frame
 		                         // In the next chapter you see how to use multiple frames in flight and fences to sync
 
+		uniformBuffer.updateUniformBuffer(frameIndex, swapChain);
+
+		// TODO : presentCompleteSemaphore, commandBuffer, renderFinishedSemaphore should be vectors! 
+		// and the index should be determined by frameIndex!
 		vk::PipelineStageFlags waitDestinationStageMask(vk::PipelineStageFlagBits::eColorAttachmentOutput);
 		const vk::SubmitInfo   submitInfo{.waitSemaphoreCount   = 1,
 		                                  .pWaitSemaphores      = &*presentCompleteSemaphore,
@@ -102,7 +124,11 @@ class HelloTriangleApplication
 		                                  .pSignalSemaphores    = &*renderFinishedSemaphore};
 		device.getQueue().submit(submitInfo, *drawFence);
 
-		const vk::PresentInfoKHR presentInfoKHR{.waitSemaphoreCount = 1, .pWaitSemaphores = &*renderFinishedSemaphore, .swapchainCount = 1, .pSwapchains = &*swapChain.getSwapChain(), .pImageIndices = &imageIndex};
+		const vk::PresentInfoKHR presentInfoKHR{.waitSemaphoreCount = 1,
+												.pWaitSemaphores = &*renderFinishedSemaphore,
+												.swapchainCount = 1,
+												.pSwapchains = &*swapChain.getSwapChain(),
+												.pImageIndices = &imageIndex};
 		result = device.getQueue().presentKHR(presentInfoKHR);
 		switch (result)
 		{
@@ -114,6 +140,8 @@ class HelloTriangleApplication
 			default:
 				break;        // an unexpected result is returned!
 		}
+
+		frameIndex = (frameIndex + 1) % MAX_FRAMES_IN_FLIGHT;
 	}
 
 
