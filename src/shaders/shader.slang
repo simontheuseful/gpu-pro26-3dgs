@@ -1,3 +1,15 @@
+struct UniformBuffer {
+    float4x4 model;
+    float4x4 view;
+    float4x4 proj;
+};
+// vk::binding(binding, set)
+// 'binding' has to match the specified binding slot in DescriptorSetLayout.cpp
+// 'set' has to match the specified set slot in CommandBuffer.cpp
+[[vk::binding(0,0)]]
+ConstantBuffer<UniformBuffer> ubo;
+
+
 static float2 positions[3] = float2[](
     float2(0.0, -0.5),
     float2(0.5, 0.5),
@@ -18,7 +30,7 @@ struct VertexOutput {
 [shader("vertex")]
 VertexOutput vertMain(uint vid : SV_VertexID) {
     VertexOutput output;
-    output.sv_position = float4(positions[vid], 0.0, 1.0);
+    output.sv_position = mul(ubo.proj, mul(ubo.view, mul(ubo.model, float4(positions[vid], 0.0, 1.0))));
     output.color = colors[vid];
     return output;
 }

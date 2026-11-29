@@ -1,12 +1,5 @@
 #include "vulkan/CommandBuffer.hpp"
 
-void CommandBuffer::create(Device const& device)
-{
-    createCommandPool(device);
-    createCommandBuffer(device);
-}
-
-
 void CommandBuffer::createCommandPool(Device const& device){
     // eResetCommandBuffer flag allows command buffers to be rerecorded individually 
     vk::CommandPoolCreateInfo poolInfo{.flags            = vk::CommandPoolCreateFlagBits::eResetCommandBuffer,
@@ -25,7 +18,8 @@ void CommandBuffer::createCommandBuffer(Device const& device)
     commandBuffer = std::move(vk::raii::CommandBuffers(device.getLogical(), allocInfo).front());
 }
 
-void CommandBuffer::recordCommandBuffer(uint32_t imageIndex, SwapChain const& swapChain, GraphicsPipeline const& graphicsPipeline)
+void CommandBuffer::recordCommandBuffer(uint32_t imageIndex, SwapChain const& swapChain,
+                                        GraphicsPipeline const& graphicsPipeline, DescriptorSet const& descriptorSet)
 {
     commandBuffer.begin({});
 
@@ -54,10 +48,18 @@ void CommandBuffer::recordCommandBuffer(uint32_t imageIndex, SwapChain const& sw
         .pColorAttachments    = &attachmentInfo};
 
     commandBuffer.beginRendering(renderingInfo);
-    //commandBuffer.bindPipeline(vk::PipelineBindPoint::eGraphics, *graphicsPipeline);
     commandBuffer.bindPipeline(vk::PipelineBindPoint::eGraphics, graphicsPipeline.getGraphicsPipeline());
-    commandBuffer.setViewport(0, vk::Viewport(0.0f, 0.0f, static_cast<float>(swapChain.getSCExtent().width), static_cast<float>(swapChain.getSCExtent().height), 0.0f, 1.0f));
+    commandBuffer.setViewport(0, vk::Viewport(0.0f, static_cast<float>(swapChain.getSCExtent().height),
+                              // the y clip coordinate of OpenGL is inverted compared to vulkan (and glm was implemented for OpelGL)
+                              // therefore instead of making the proj matrix negative, the correction is done here
+                              // this avois flipping to frontFace wherever backFace culling was enabled
+                              static_cast<float>(swapChain.getSCExtent().width), -static_cast<float>(swapChain.getSCExtent().height), 0.0f, 1.0f));
     commandBuffer.setScissor(0, vk::Rect2D(vk::Offset2D(0, 0), swapChain.getSCExtent()));
+    // commandBuffer.bindVertexBuffers (also for .IndexBuffers)
+    // PipelineBind point must be changed to either gpu pipeline or compute pipeline
+    // this line is what binds the current Set (descriptorSets[frameIndex]) to the index set=0 (which is then also set on the shader)
+    commandBuffer.bindDescriptorSets(vk::PipelineBindPoint::eGraphics, graphicsPipeline.getPipelineLayout(), 0, *descriptorSet.getDescriptorSet()[frameIndex], nullptr);
+    // commandBuffer.drawIndexed(static_cast<uint32_t>(indices.size()), 1, 0, 0, 0); // i think this line was added in the vertexBuffer tutorial part
     commandBuffer.draw(3, 1, 0, 0);
     commandBuffer.endRendering();
 

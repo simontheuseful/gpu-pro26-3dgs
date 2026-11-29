@@ -1,0 +1,24 @@
+#pragma once 
+
+#include "vulkan/VulkanInclude.hpp"
+#include "vulkan/Device.hpp"
+#include "vulkan/DescriptorSetLayout.hpp"
+#include "vulkan/DescriptorPool.hpp"
+
+class DescriptorSet
+{
+public:
+    std::vector<vk::raii::DescriptorSet> const& getDescriptorSet() const {return descriptorSets;};
+
+    void create(uint8_t MAX_FRAMES_IN_FLIGHT,
+                DescriptorSetLayout const& layout, 
+                DescriptorPool const& descriptorPool,
+                Device const& device,
+                UniformBuffer const& uniformBuffer
+                );
+
+private:
+    std::vector<vk::raii::DescriptorSet> descriptorSets;
+
+};
+

@@ -3,22 +3,28 @@
 #include "vulkan/Device.hpp"
 #include "vulkan/SwapChain.hpp"
 #include "vulkan/GraphicsPipeline.hpp"
+#include "vulkan/DescriptorSet.hpp"
 
 class CommandBuffer
 {
     public: 
         vk::raii::CommandPool const& getCommandPool() const { return commandPool; }
         vk::raii::CommandBuffer const& getCommandBuffer() const { return commandBuffer; }
+        uint32_t& getFrameIndex() { return frameIndex;}
 
-        void create(Device const& device);
-        void recordCommandBuffer(uint32_t imageIndex, SwapChain const& swapChain, GraphicsPipeline const& graphicsPipeline);
+        // these are now separated functions 
+        // as commandbuffer needs to be created after the buffers (uniform, vertexbuffers, ... ) are inititalized
+        void createCommandPool(Device const& device);
+        void createCommandBuffer(Device const& device);
+
+        void recordCommandBuffer(uint32_t imageIndex, SwapChain const& swapChain,
+                                GraphicsPipeline const& graphicsPipeline, DescriptorSet const& descriptorSet);
 
     private:   
         vk::raii::CommandPool commandPool = nullptr;
         vk::raii::CommandBuffer commandBuffer = nullptr;
+        uint32_t 			frameIndex				 = 0;
     
-        void createCommandPool(Device const& device);
-        void createCommandBuffer(Device const& device);
         void transition_image_layout(
             uint32_t                imageIndex,
             vk::ImageLayout         old_layout,
