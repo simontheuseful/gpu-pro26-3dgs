@@ -22,7 +22,7 @@ void SwapChain::create(Device const& device, GLFWwindow *window, vk::raii::Surfa
                                             .imageSharingMode = vk::SharingMode::eExclusive, // the queue has ownership of the image and must explicitly transfer it before using in other queue family
                                             .preTransform     = surfaceCapabilities.currentTransform, // we don't want any transformation of the image
                                             .compositeAlpha   = vk::CompositeAlphaFlagBitsKHR::eOpaque,
-                                            .presentMode      = chooseSwapPresentMode(availablePresentModes),
+                                            .presentMode      = presentMode,
                                             .clipped          = true};
     
     swapChain = vk::raii::SwapchainKHR(device.getLogical(), swapChainCreateInfo);
@@ -41,7 +41,7 @@ vk::SurfaceFormatKHR SwapChain::chooseSwapSurfaceFormat(std::vector<vk::SurfaceF
     const auto formatIt = std::ranges::find_if(
         availableFormats,
         [](const auto &format){return format.format == vk::Format::eB8G8R8A8Srgb && format.colorSpace == vk::ColorSpaceKHR::eSrgbNonlinear;});
-    // if the first test fails, then rank the other available formats 
+    // if the test fails, pick the first available format
     return formatIt != availableFormats.end()? *formatIt : availableFormats[0];
 }
 

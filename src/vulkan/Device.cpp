@@ -109,13 +109,4 @@ void Device::createLogicalDevice(vk::raii::SurfaceKHR const& surface)
 
 	device = vk::raii::Device(physicalDevice, deviceCreateInfo);
 	queue = vk::raii::Queue(device, queueIndex, 0);
-
-	// only query for surface support after that extension was verified
-	// gets the specifications for the surface (min/max number of images and their min/max height and width)
-	auto surfaceCapabilities = physicalDevice.getSurfaceCapabilitiesKHR(*surface);
-	// quering surface formats (pixel format, color space)
-	std::vector<vk::SurfaceFormatKHR> availableFormats = physicalDevice.getSurfaceFormatsKHR( *surface );
-	// quering available presentation models
-	std::vector<vk::PresentModeKHR> availablePresentModes = physicalDevice.getSurfacePresentModesKHR( *surface );
-
 }

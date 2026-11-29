@@ -26,7 +26,7 @@ static std::vector<char> readFile(const std::string& filename){
 
 void GraphicsPipeline::create(Device const& device, SwapChain const& swapChain)
 {
-    // VulkanTutorial.exe is inside the Debug folder, so first we need to exit it to get to the shaders folder
+    // .exe is inside the Debug folder, so first we need to exit it to get to the shaders folder
     std::cout << "current path" << std::filesystem::current_path() << std::endl;
     vk::raii::ShaderModule shaderModule = createShaderModule(readFile(SHADER_DIR "shader.spv"), device);
 

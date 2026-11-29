@@ -24,7 +24,7 @@ constexpr bool enableValidationLayers = false;
 constexpr bool enableValidationLayers = true;
 #endif
 
-class HelloTriangleApplication
+class Application
 {
   public:
 	void run()
@@ -118,7 +118,7 @@ class HelloTriangleApplication
 
 
 	void createInstance(){
-		constexpr vk::ApplicationInfo appInfo{.pApplicationName = "Hello Triangle",
+		constexpr vk::ApplicationInfo appInfo{.pApplicationName = "3DGS Renderer",
 											  .applicationVersion = VK_MAKE_VERSION(1, 0, 0),
 											  .pEngineName = "No Engine",
 											  .engineVersion = VK_MAKE_VERSION(1, 0, 0),
@@ -192,8 +192,7 @@ class HelloTriangleApplication
 														void *                                         pUserData)
 	{
 		// with DebuUtilsMessageSeverityFlagBitsEXT one can filter the severity of the messages so the creation of ressources don't clutter the output
-		if(severity == vk::DebugUtilsMessageSeverityFlagBitsEXT::eWarning ||
-			severity == vk::DebugUtilsMessageSeverityFlagBitsEXT::eError)
+		if(severity & (vk::DebugUtilsMessageSeverityFlagBitsEXT::eWarning | vk::DebugUtilsMessageSeverityFlagBitsEXT::eError))
 		std::cerr << "validation layer: type " << to_string(type) << " msg: " << pCallbackData->pMessage << std::endl;
 
 		return vk::False;
@@ -236,7 +235,7 @@ int main()
 {
 	try
 	{
-		HelloTriangleApplication app;
+		Application app;
 		app.run();
 	}
 	catch (const std::exception &e)
