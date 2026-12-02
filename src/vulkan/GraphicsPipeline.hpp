@@ -1,13 +1,10 @@
 #pragma once 
 
-#include <iostream>
-#include <fstream>
-#include <filesystem>
-
 #include "vulkan/VulkanInclude.hpp"
 #include "vulkan/Device.hpp"
 #include "vulkan/SwapChain.hpp"
 #include "vulkan/DescriptorSetLayout.hpp"
+#include "vulkan/utils/ShaderUtils.hpp"
 
 class GraphicsPipeline
 {
@@ -22,6 +19,4 @@ class GraphicsPipeline
         vk::raii::PipelineLayout pipelineLayout = nullptr;
         vk::raii::Pipeline graphicsPipeline = nullptr;
 
-        // [[nodiscard]] vk::raii::ShaderModule createShaderModule(const std::vector<char>& code, Device const& device) ;
-        // static std::vector<char> readFile(const std::string& filename); // move later to Utils file
 };

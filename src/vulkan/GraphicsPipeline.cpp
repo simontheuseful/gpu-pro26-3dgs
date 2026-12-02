@@ -1,34 +1,9 @@
 #include "vulkan/GraphicsPipeline.hpp"
-
-
-[[nodiscard]] vk::raii::ShaderModule createShaderModule(const std::vector<char>& code, Device const& device) 
-{
-    vk::ShaderModuleCreateInfo createInfo{.codeSize = code.size() * sizeof(char), .pCode = reinterpret_cast<const uint32_t*>(code.data()) };
-    vk::raii::ShaderModule shaderModule{device.getLogical(), createInfo};
-    return shaderModule;
-}
-
-static std::vector<char> readFile(const std::string& filename){
-    // std::ios::ate allows to open the file at the end, which allows to determine the size of the file (as the pointer is at the end position)
-    std::ifstream file(filename, std::ios::ate, std::ios::binary);
-
-    if(!file.is_open()){
-        throw std::runtime_error("Failed to open file");
-    }
-
-    std::vector<char> buffer(file.tellg());
-    file.seekg(0, std::ios::beg);
-    file.read(buffer.data(), static_cast<std::streamsize>(buffer.size()));
-
-    file.close();
-    return buffer;
-}
-
 void GraphicsPipeline::create(Device const& device, SwapChain const& swapChain, DescriptorSetLayout const& descriptorSetLayout)
 {
     // .exe is inside the Debug folder, so first we need to exit it to get to the shaders folder
     std::cout << "current path" << std::filesystem::current_path() << std::endl;
-    vk::raii::ShaderModule shaderModule = createShaderModule(readFile(SHADER_DIR "shader.spv"), device);
+    vk::raii::ShaderModule shaderModule = ShaderUtils::createShaderModule(ShaderUtils::readFile(SHADER_DIR "shader.spv"), device);
 
     // the member pSpecializationInfo allows to specify shader constants
     vk::PipelineShaderStageCreateInfo vertShaderStageInfo{ .stage = vk::ShaderStageFlagBits::eVertex, .module = shaderModule,  .pName = "vertMain" };

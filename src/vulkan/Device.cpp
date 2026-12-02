@@ -69,10 +69,11 @@ void Device::createLogicalDevice(vk::raii::SurfaceKHR const& surface)
 	std::vector<vk::QueueFamilyProperties> queueFamilyProperties = physicalDevice.getQueueFamilyProperties();
 
 	// ~ is a bit negation opperation, so all bits in 0 will be flipped to 0xFFFFFFFF 
-	// find the first index of the queue family that supports graphics and present a windows surface
+	// find the first index of the queue family that supports graphics, compute shaders and present a windows surface
 	for (uint32_t qfpIndex = 0; qfpIndex < queueFamilyProperties.size(); qfpIndex++)
 	{
 		if ((queueFamilyProperties[qfpIndex].queueFlags & vk::QueueFlagBits::eGraphics) &&
+			(queueFamilyProperties[qfpIndex].queueFlags & vk::QueueFlagBits::eCompute) &&
 			physicalDevice.getSurfaceSupportKHR(qfpIndex, *surface))
 			{
 				// found a queue family that supports both graphics and present
@@ -81,9 +82,7 @@ void Device::createLogicalDevice(vk::raii::SurfaceKHR const& surface)
 			}
 	}
 	if (queueIndex == ~0)
-	{
 		throw std::runtime_error("Could not find a queue for graphics and present -> terminating");
-	}
 
 	// query for Vulkan 1.3 features
 	// chain of features connected automatically by Vulkan using pNext
