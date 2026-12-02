@@ -1,3 +1,65 @@
-CMakeUserPresets.json
+# vcpkg dependencies
+vcpkg_installed/
 
-/build/*
+# CMake & Build Directories
+build/
+out/
+cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+install_manifest.txt
+compile_commands.json
+Makefile
+*.ninja
+.ninja_deps
+.ninja_log
+
+# Compiled Shaders (SPIR-V)
+*.spv
+
+# Vulkan Validation Layer & Driver Dumps
+vk_layer_settings.txt
+*.vktrace
+*.gfxr
+
+# RenderDoc Captures
+*.rdc
+
+# Compiled Binaries & Libraries
+*.exe
+*.out
+*.app
+*.dll
+*.so
+*.dylib
+*.lib
+*.a
+*.obj
+*.o
+*.pdb
+*.ilk
+*.exp
+
+# Visual Studio
+.vs/
+*.sln
+*.vcxproj
+*.vcxproj.filters
+*.vcxproj.user
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+x64/
+x86/
+[Dd]ebug/
+[Rr]elease/
+
+# VS Code & CLion
+.vscode/
+.idea/
+
+# OS-specific files
+.DS_Store
+Thumbs.db
