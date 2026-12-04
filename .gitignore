@@ -2,6 +2,7 @@
 vcpkg_installed/
 
 # CMake & Build Directories
+CMakeUserPresets.json
 build/
 out/
 cmake-build-*/

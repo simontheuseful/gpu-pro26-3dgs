@@ -2,6 +2,8 @@
 
 #include <GLFW/glfw3.h>
 
+#include "vulkan/Camera.hpp"
+
 class Window
 {
     public:
@@ -9,29 +11,20 @@ class Window
         uint32_t getWidth() const { return WIDTH; }
         uint32_t getHeight() const { return HEIGHT; }
 
+        void initWindow(Camera& camera);
 
-        void initWindow()
-        {
-            glfwInit();
-
-            glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
-            glfwWindowHint(GLFW_RESIZABLE, GLFW_FALSE);
-
-            window = glfwCreateWindow(WIDTH, HEIGHT, "Vulkan", nullptr, nullptr);
-        }
-
-
-        void cleanup()
-        {
-            glfwDestroyWindow(window);
-
-            glfwTerminate();
-        }
-
+        void processInput(float deltaTime);
+        void cleanup();
 
     private:
+        Camera *camera = nullptr;
         GLFWwindow *window = nullptr; 
         const uint32_t WIDTH = 800;
         const uint32_t HEIGHT = 600;
+
+        static void mouseCallBack(GLFWwindow* window, double xpos, double ypos);
+        void onMouseMove(double xpos, double ypos);
+        static void scrollCallback(GLFWwindow* window, double xoffset, double yoffset);
+        void onScroll(double yoffset);
 
 };
