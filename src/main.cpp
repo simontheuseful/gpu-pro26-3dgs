@@ -1,4 +1,6 @@
 #include "vulkan/VulkanInclude.hpp"
+#include "vulkan/Camera.hpp"
+#include "vulkan/Window.hpp"
 #include "vulkan/Device.hpp"
 #include "vulkan/SwapChain.hpp"
 #include "vulkan/DescriptorSetLayout.hpp"
@@ -33,16 +35,8 @@ constexpr bool enableValidationLayers = true;
 
 class Application
 {
-  public:
-	void run()
-	{
-		window.initWindow();
-		initVulkan();
-		mainLoop();
-		window.cleanup();
-	}
-
   private:
+	Camera camera;
 	Window window;
 	vk::raii::Context context;
 	vk::raii::Instance instance = nullptr;	
@@ -63,6 +57,17 @@ class Application
 	vk::raii::Semaphore presentCompleteSemaphore = nullptr;
 	vk::raii::Semaphore renderFinishedSemaphore  = nullptr;
 	vk::raii::Fence     drawFence                = nullptr;
+  public:
+	void run()
+	{
+		window.initWindow(camera);
+		initVulkan();
+		mainLoop();
+		window.cleanup();
+	}
+
+  private:
+
 
 	void initVulkan()
 	{
@@ -84,9 +89,16 @@ class Application
 
 	void mainLoop()
 	{
+		float lastFrame =static_cast<float>(glfwGetTime());
+
 		while (!glfwWindowShouldClose(window.getWindow()))
 		{
-			glfwPollEvents();
+			float currentFrame = static_cast<float>(glfwGetTime());
+			float deltaTime = currentFrame - lastFrame;
+			lastFrame = currentFrame;
+
+			glfwPollEvents(); // this will trigger the callBack methods for Input
+			window.processInput(deltaTime);
 			drawFrame();
 		}
 
@@ -110,7 +122,7 @@ class Application
 		device.getQueue().waitIdle();        // NOTE: for simplicity, wait for the queue to be idle before starting the frame
 		                         // In the next chapter you see how to use multiple frames in flight and fences to sync
 
-		uniformBuffer.updateUniformBuffer(frameIndex, swapChain);
+		uniformBuffer.updateUniformBuffer(camera, frameIndex, swapChain);
 
 		// TODO : presentCompleteSemaphore, commandBuffer, renderFinishedSemaphore should be vectors! 
 		// and the index should be determined by frameIndex!

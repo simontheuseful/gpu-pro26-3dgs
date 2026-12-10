@@ -49,11 +49,12 @@ void CommandBuffer::recordCommandBuffer(uint32_t imageIndex, SwapChain const& sw
 
     commandBuffer.beginRendering(renderingInfo);
     commandBuffer.bindPipeline(vk::PipelineBindPoint::eGraphics, graphicsPipeline.getGraphicsPipeline());
+    // the y clip coordinate of OpenGL is inverted compared to vulkan (and glm was implemented for OpelGL)
+    // therefore instead of making the proj matrix negative, the correction is done here
+    // this avois flipping to frontFace wherever backFace culling was enabled
     commandBuffer.setViewport(0, vk::Viewport(0.0f, static_cast<float>(swapChain.getSCExtent().height),
-                              // the y clip coordinate of OpenGL is inverted compared to vulkan (and glm was implemented for OpelGL)
-                              // therefore instead of making the proj matrix negative, the correction is done here
-                              // this avois flipping to frontFace wherever backFace culling was enabled
                               static_cast<float>(swapChain.getSCExtent().width), -static_cast<float>(swapChain.getSCExtent().height), 0.0f, 1.0f));
+    //commandBuffer.setViewport(0, vk::Viewport(0.0f, 0.0f, static_cast<float>(swapChain.getSCExtent().width), static_cast<float>(swapChain.getSCExtent().height), 0.0f, 1.0f));
     commandBuffer.setScissor(0, vk::Rect2D(vk::Offset2D(0, 0), swapChain.getSCExtent()));
     // commandBuffer.bindVertexBuffers (also for .IndexBuffers)
     // PipelineBind point must be changed to either gpu pipeline or compute pipeline

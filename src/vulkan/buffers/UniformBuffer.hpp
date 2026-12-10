@@ -20,7 +20,7 @@ public:
     size_t getSizeUniformBufferObject() const { return sizeof(UniformBufferObject); };
 
     void create(uint8_t const MAX_FRAMES_IN_FLIGHT,Device const& device);
-    void updateUniformBuffer(uint32_t currentImage, SwapChain const& swapChain);
+    void updateUniformBuffer(Camera& camera, uint32_t currentImage, SwapChain const& swapChain);
 
 private:
     // uniforms require alignment!!
