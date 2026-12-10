@@ -55,6 +55,7 @@ find_program(SLANGC_EXECUTABLE slangc REQUIRED
 
 # CONFIGURE_DEPENDS recreates the GLOB every build (and not just only once) 
 file(GLOB_RECURSE SHADER_FILES CONFIGURE_DEPENDS ${SHADER_SRC_DIR}/*.slang)
+message(STATUS "Shaders found: ${SHADER_FILES}")
 
 foreach(SHADER ${SHADER_FILES})
     file(RELATIVE_PATH SHADER_REL ${SHADER_SRC_DIR} ${SHADER})
