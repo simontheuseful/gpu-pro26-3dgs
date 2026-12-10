@@ -9,7 +9,7 @@ class ComputePipeline
 public:
 
     void create(Device const& device){
-        vk::raii::ShaderModule shaderModeule = ShaderUtils::createShaderModule(ShaderUtils::readFile("shader/computeShader.spv"), device);
+        vk::raii::ShaderModule shaderModeule = ShaderUtils::createShaderModule(ShaderUtils::readFile(SHADER_DIR "computeShader.spv"), device);
 
         vk::PipelineShaderStageCreateInfo computeShaderStageInfo = {
             .stage = vk::ShaderStageFlagBits::eCompute,

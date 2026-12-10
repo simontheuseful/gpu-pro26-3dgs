@@ -17,12 +17,17 @@ bool Device::isDeviceSuitable(vk::raii::PhysicalDevice const& candidate) const
 	// Check if the physicalDevice supports the Vulkan 1.3 API version
 	bool supportsVulkan1_3 = candidate.getProperties().apiVersion >= vk::ApiVersion13;
 
-	// Check if any of the queue families support graphics operations
+	// Check if any of the queue families support needed operations
 	auto queueFamilies    = candidate.getQueueFamilyProperties();
-	// why the double !! are required
-	// the return type of the opperation qfp.queueFlags & vk::QueueFlagBits::eGraphics is vk::QueueFlags
-	// the conversion to bool has to be made explicit using ! (and the second ! is used to convert it back to the correct bool output)
-	bool supportsGraphics = std::ranges::any_of( queueFamilies, []( auto const & qfp ) { return !!( qfp.queueFlags & vk::QueueFlagBits::eGraphics ); } );
+
+	// !! is equivalent to static_cast<bool>()
+	// compute queue
+	bool supportsPipeline = std::ranges::any_of( queueFamilies, []( auto const & qfp ) { return !!( 
+		qfp.queueFlags 
+		& vk::QueueFlagBits::eGraphics 
+		& vk::QueueFlagBits::eCompute); } );
+	// graphics queue
+	// bool supportsPipeline = std::ranges::any_of(queueFamilies, [](auto const& qfp) { return !!(qfp.queueFlags & vk::QueueFlagBits::eGraphics); });
 
 	// Check if all required physicalDevice extensions are available
 	auto availableDeviceExtensions = candidate.enumerateDeviceExtensionProperties();
@@ -47,7 +52,7 @@ bool Device::isDeviceSuitable(vk::raii::PhysicalDevice const& candidate) const
 									features.template get<vk::PhysicalDeviceExtendedDynamicStateFeaturesEXT>().extendedDynamicState;
 
 	// Return true if the physicalDevice meets all the criteria
-	return supportsVulkan1_3 && supportsGraphics && supportsAllRequiredExtensions && supportsRequiredFeatures;
+	return supportsVulkan1_3 && supportsPipeline && supportsAllRequiredExtensions && supportsRequiredFeatures;
 }
 
 void Device::pickPhysicalDevice(vk::raii::Instance const& instance)
