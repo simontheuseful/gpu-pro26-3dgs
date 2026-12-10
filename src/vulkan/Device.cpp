@@ -24,8 +24,8 @@ bool Device::isDeviceSuitable(vk::raii::PhysicalDevice const& candidate) const
 	// compute queue
 	bool supportsPipeline = std::ranges::any_of( queueFamilies, []( auto const & qfp ) { return !!( 
 		qfp.queueFlags 
-		& vk::QueueFlagBits::eGraphics 
-		& vk::QueueFlagBits::eCompute); } );
+		& (vk::QueueFlagBits::eGraphics 
+		| vk::QueueFlagBits::eCompute)); } );
 	// graphics queue
 	// bool supportsPipeline = std::ranges::any_of(queueFamilies, [](auto const& qfp) { return !!(qfp.queueFlags & vk::QueueFlagBits::eGraphics); });
 
