@@ -10,6 +10,8 @@
 #include "vulkan/GraphicsPipeline.hpp"
 #include "vulkan/CommandBuffer.hpp"
 
+#include "GaussianLoader/GaussianLoader.hpp"
+
 #include <memory>
 #include <cstdlib>
 #include <iostream>
@@ -43,6 +45,8 @@ class Application
 	vk::raii::DebugUtilsMessengerEXT debugMessenger = nullptr;
 	vk::raii::SurfaceKHR surface = nullptr;
 
+	GaussianLoader gaussianLoader;
+
 	// order of declaration matters as the members will be destroyed in the opposite order 
 	// and swapchain, buffers before the device
 	Device device; 
@@ -61,6 +65,7 @@ class Application
 	void run()
 	{
 		window.initWindow(camera);
+		gaussianLoader.loadGaussians("src/plyAssets/single_gaussian.ply");
 		initVulkan();
 		mainLoop();
 		window.cleanup();
