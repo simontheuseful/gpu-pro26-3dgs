@@ -1,6 +1,12 @@
 cmake_minimum_required(VERSION 3.29)
 set(TEMPLATE_NAME "gpu-pro26-3dgs")
 
+if(USE_VCPKG AND NOT CMAKE_TOOLCHAIN_FILE AND NOT DEFINED ENV{CMAKE_TOOLCHAIN_FILE})
+    find_program(VCPKG_EXECUTABLE vcpkg HINTS "$ENV{VCPKG_ROOT}" REQUIRED)
+    get_filename_component(VCPKG_DIR "${VCPKG_EXECUTABLE}" DIRECTORY)
+    set(CMAKE_TOOLCHAIN_FILE "${VCPKG_DIR}/scripts/buildsystems/vcpkg.cmake")
+endif()
+
 project(${TEMPLATE_NAME} LANGUAGES C CXX) 
 
 set(CMAKE_CXX_STANDARD 20)
