@@ -61,7 +61,7 @@ void CommandBuffer::recordCommandBuffer(uint32_t imageIndex, SwapChain const& sw
     // this line is what binds the current Set (descriptorSets[frameIndex]) to the index set=0 (which is then also set on the shader)
     commandBuffer.bindDescriptorSets(vk::PipelineBindPoint::eGraphics, graphicsPipeline.getPipelineLayout(), 0, *descriptorSet.getDescriptorSet()[frameIndex], nullptr);
     // commandBuffer.drawIndexed(static_cast<uint32_t>(indices.size()), 1, 0, 0, 0); // i think this line was added in the vertexBuffer tutorial part
-    commandBuffer.draw(3, 1, 0, 0);
+    commandBuffer.draw(6, 1, 0, 0);
     commandBuffer.endRendering();
 
     // After rendering, transition the swapchain image to vk::ImageLayout::ePresentSrcKHR

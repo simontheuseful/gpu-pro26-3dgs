@@ -10,10 +10,14 @@ struct UniformBuffer {
 ConstantBuffer<UniformBuffer> ubo;
 
 
-static float2 positions[3] = float2[](
-    float2(0.0, 0.5),
-    float2(-0.5, -0.5),
-    float2(0.5, -0.5)
+static float2 positions[6] = float2[](
+    float2(-1.0, -1.0),
+    float2( 1.0, -1.0),
+    float2( 1.0,  1.0),
+
+    float2(-1.0, -1.0),
+    float2( 1.0,  1.0),
+    float2(-1.0,  1.0)
 );
 
 static float3 colors[3] = float3[](
@@ -23,21 +27,32 @@ static float3 colors[3] = float3[](
 );
 
 struct VertexOutput {
-    float3 color;
+    float2 localPos;
     float4 sv_position : SV_Position;
 };
 
 [shader("vertex")]
-VertexOutput vertMain(uint vid : SV_VertexID) {
+VertexOutput vertMain(uint vid : SV_VertexID)
+{
     VertexOutput output;
-    output.sv_position = mul(ubo.proj, mul(ubo.view, mul(ubo.model, float4(positions[vid], 0.0, 1.0))));
-    output.color = colors[vid];
+    float2 pos = positions[vid];
+
+    output.localPos = pos * 3.0;
+    output.sv_position = mul(ubo.proj, mul(ubo.view, mul(ubo.model, float4(pos * 0.5, 0.0, 1.0))));
+
     return output;
 }
 
 [shader("fragment")]
-float4 fragMain(VertexOutput inVert) : SV_Target
+float4 fragMain(VertexOutput input) : SV_Target
 {
-    float3 color = inVert.color;
-    return float4(color, 1.0);
+    float2 p = input.localPos;
+
+    float distanceSquared = dot(p, p);
+
+    float gaussian = exp(-0.5 * distanceSquared);
+
+    float3 color = float3(0.0, 0.0, 1.0);
+
+    return float4(color * gaussian, 1.0);
 }
