@@ -46,6 +46,7 @@ target_compile_definitions(${TEMPLATE_NAME} PRIVATE
     GLM_FORCE_DEPTH_ZERO_TO_ONE
     # Absolute paths, so the program finds its files from any working directory
     SHADER_DIR="${SHADER_OUT_DIR}/"
+    PLY_ASSET_DIR="${CMAKE_CURRENT_SOURCE_DIR}/plyAssets/"
     ASSET_DIR="${PROJECT_SOURCE_DIR}/assets/")
  
 if(ENABLE_CPP20_MODULE)
