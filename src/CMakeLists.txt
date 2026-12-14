@@ -26,6 +26,10 @@ set_target_properties(${TEMPLATE_NAME} PROPERTIES
  
 # Allows #include "vulkan/Device.hpp" from any file in src/
 target_include_directories(${TEMPLATE_NAME} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+
+# happly is header-only; vcpkg installs happly.h without a CMake package config
+find_path(HAPPLY_INCLUDE_DIRS "happly.h" REQUIRED)
+target_include_directories(${TEMPLATE_NAME} PRIVATE ${HAPPLY_INCLUDE_DIRS})
  
 target_link_libraries(${TEMPLATE_NAME} PRIVATE
     Vulkan::cppm

@@ -4,7 +4,7 @@ void UniformBuffer::create(uint8_t const MAX_FRAMES_IN_FLIGHT, Device const& dev
 {
     for (size_t i = 0; i < MAX_FRAMES_IN_FLIGHT; i++)
     {
-        vk::DeviceSize bufferSize = sizeof(UniformBufferObject);
+        vk::DeviceSize bufferSize = sizeof(CameraUBO);
 
         auto [buffer, bufferMem]  = Buffer::createBuffer(
             bufferSize, vk::BufferUsageFlagBits::eUniformBuffer,
@@ -22,7 +22,7 @@ void UniformBuffer::create(uint8_t const MAX_FRAMES_IN_FLIGHT, Device const& dev
 void UniformBuffer::updateUniformBuffer(Camera& camera, uint32_t currentImage, SwapChain const& swapChain)
 {
     // Camera Uniform Object
-    UniformBufferObject ubo{};
+    CameraUBO ubo{};
     ubo.model = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.0f, -2.0f)); // transformation for the scene object (now only the triangle)
     ubo.view  = camera.getViewMatrix();
     
