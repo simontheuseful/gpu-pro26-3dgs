@@ -32,7 +32,7 @@ void DescriptorSet::create(uint8_t MAX_FRAMES_IN_FLIGHT,
         {
             .buffer = gaussianBuffer.getBuffer(),
             .offset = 0,
-            .range = uniformBuffer.getSizeUniformBufferObject(),
+            .range = gaussianBuffer.getSize(),
         };
 
         std::array descriptorWrites = {
