@@ -28,7 +28,9 @@ void UniformBuffer::updateUniformBuffer(Camera& camera, uint32_t currentImage, S
     
     // aspect ratio of the window (which can be resized)
     float aspect = static_cast<float>(swapChain.getSCExtent().width)/ swapChain.getSCExtent().height;
-    ubo.proj = camera.getProjectionMatrix(aspect); 
+    ubo.proj = camera.getProjectionMatrix(aspect);
+    ubo.viewport = glm::vec4(static_cast<float>(swapChain.getSCExtent().width),
+                             static_cast<float>(swapChain.getSCExtent().height), 0.0f, 0.0f);
 
 
     memcpy(uniformBuffersMapped[currentImage], &ubo, sizeof(ubo));

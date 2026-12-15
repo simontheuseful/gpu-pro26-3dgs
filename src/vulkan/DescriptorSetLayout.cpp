@@ -16,7 +16,13 @@ void DescriptorSetLayout::create(Device const& device)
             .descriptorCount = 1,
             .stageFlags = vk::ShaderStageFlagBits::eVertex // this will be specific for the given gpu stage
         },
-        // later add more, for other buffers (e.g. StorageBuffer)
+        // gaussian storage buffer (read per instance in the vertex shader)
+        vk::DescriptorSetLayoutBinding {
+            .binding = 1,
+            .descriptorType = vk::DescriptorType::eStorageBuffer,
+            .descriptorCount = 1,
+            .stageFlags = vk::ShaderStageFlagBits::eVertex
+        },
 
     };
 

@@ -12,14 +12,14 @@ void GraphicsPipeline::create(Device const& device, SwapChain const& swapChain, 
     vk::PipelineShaderStageCreateInfo shaderStages[] = {vertShaderStageInfo, fragShaderStageInfo};	
 
     vk::PipelineVertexInputStateCreateInfo vertexInputInfo;
-    vk::PipelineInputAssemblyStateCreateInfo inputAssembly{.topology = vk::PrimitiveTopology::eTriangleList};
+    vk::PipelineInputAssemblyStateCreateInfo inputAssembly{.topology = vk::PrimitiveTopology::eTriangleStrip}; // one 4-vertex quad per gaussian instance
     // scissor rectangels define in which regions pixels will be stored
     vk::PipelineViewportStateCreateInfo viewportState{.viewportCount = 1, .scissorCount = 1};
 
     vk::PipelineRasterizationStateCreateInfo rasterizer{.depthClampEnable        = vk::False, // fragments beyond near and far clipping plane are not clamped to them
                                                 .rasterizerDiscardEnable = vk::False, // if true, geometry never passes through rasterizer 
                                                 .polygonMode             = vk::PolygonMode::eFill, // fill the area of polygon with fragments (could also be set to just lines or vertices)
-                                                .cullMode                = vk::CullModeFlagBits::eBack, // type of culling 
+                                                .cullMode                = vk::CullModeFlagBits::eNone, // quads are built from eigenvectors, so their winding is arbitrary
                                                 .frontFace               = vk::FrontFace::eCounterClockwise,
                                                 .depthBiasEnable         = vk::False, // rasterizer can not alter depth values
                                                 .lineWidth               = 1.0f};
@@ -27,8 +27,17 @@ void GraphicsPipeline::create(Device const& device, SwapChain const& swapChain, 
     vk::PipelineMultisampleStateCreateInfo multisampling{.rasterizationSamples = vk::SampleCountFlagBits::e1, .sampleShadingEnable = vk::False};
 
     // contains the color configuration per attached framebuffer 
+    // premultiplied alpha blending: dst = src + (1 - src.a) * dst
+    // (gaussians must be sorted back to front once they have different colors;
+    //  with one uniform color the result of the "over" operator is order independent)
     vk::PipelineColorBlendAttachmentState colorBlendAttachment{
-    .blendEnable    = vk::False,
+    .blendEnable         = vk::True,
+    .srcColorBlendFactor = vk::BlendFactor::eOne,
+    .dstColorBlendFactor = vk::BlendFactor::eOneMinusSrcAlpha,
+    .colorBlendOp        = vk::BlendOp::eAdd,
+    .srcAlphaBlendFactor = vk::BlendFactor::eOne,
+    .dstAlphaBlendFactor = vk::BlendFactor::eOneMinusSrcAlpha,
+    .alphaBlendOp        = vk::BlendOp::eAdd,
     .colorWriteMask = vk::ColorComponentFlagBits::eR | vk::ColorComponentFlagBits::eG | vk::ColorComponentFlagBits::eB | vk::ColorComponentFlagBits::eA};
 
     // contains the global color blending settings

@@ -6,6 +6,7 @@
 #include "vulkan/DescriptorSetLayout.hpp"
 #include "vulkan/DescriptorPool.hpp"
 #include "vulkan/buffers/UniformBuffer.hpp"
+#include "vulkan/buffers/GaussianBuffer.hpp"
 #include "vulkan/DescriptorSet.hpp"
 #include "vulkan/GraphicsPipeline.hpp"
 #include "vulkan/CommandBuffer.hpp"
@@ -54,6 +55,7 @@ class Application
 	DescriptorSetLayout descriptorSetLayout;
 	GraphicsPipeline graphicsPipeline;
 	UniformBuffer uniformBuffer;
+	GaussianBuffer gaussianBuffer;
 	DescriptorPool descriptorPool;
 	DescriptorSet descriptorSet;
 	CommandBuffer commandBuffer;
@@ -73,6 +75,33 @@ class Application
 
   private:
 
+	// Three hardcoded gaussians for testing the hardware rasterizer.
+	// Same layout as the loader output: scale already exp'd, opacity (sigmoid'd) in shCoeffs[0].w,
+	// rot is a quaternion read by the shader as (x, y, z, w).
+	// The model matrix in UniformBuffer moves them to z = -2, in front of the camera.
+	static std::vector<GaussianData> createTestGaussians()
+	{
+		auto makeGaussian = [](glm::vec3 pos, glm::vec3 scale, glm::vec4 rot, float opacity)
+		{
+			GaussianData g{};
+			g.position    = glm::vec4(pos, 0.0f);
+			g.scale       = glm::vec4(scale, 0.0f);
+			g.rot         = rot;
+			g.shCoeffs[0] = glm::vec4(0.0f, 0.0f, 0.0f, opacity);
+			g.color       = glm::vec4(0.0f, 0.0f, 1.0f, opacity);
+			return g;
+		};
+
+		const glm::vec4 identity(0.0f, 0.0f, 0.0f, 1.0f);
+		// 45 degrees around z: (0, 0, sin(22.5), cos(22.5))
+		const glm::vec4 rotZ45(0.0f, 0.0f, 0.3826834f, 0.9238795f);
+
+		return {
+			makeGaussian({-0.6f, 0.0f, 0.0f}, {0.20f, 0.06f, 0.06f}, rotZ45,   0.9f), // tilted ellipse
+			makeGaussian({ 0.0f, 0.0f, 0.0f}, {0.12f, 0.12f, 0.12f}, identity, 0.9f), // round
+			makeGaussian({ 0.6f, 0.0f, 0.0f}, {0.06f, 0.20f, 0.06f}, identity, 0.9f), // vertical ellipse
+		};
+	}
 
 	void initVulkan()
 	{
@@ -85,9 +114,10 @@ class Application
 		graphicsPipeline.create(device, swapChain, descriptorSetLayout);
 		commandBuffer.createCommandPool(device);
 		uniformBuffer.create(MAX_FRAMES_IN_FLIGHT, device);
-		// TODO create vertex, index buffers?
+		// TODO: swap createTestGaussians() for gaussianLoader.getGaussians() to render the .ply data
+		gaussianBuffer.createGaussianBuffer(createTestGaussians(), commandBuffer.getCommandPool(), device);
 		descriptorPool.create(MAX_FRAMES_IN_FLIGHT, device, descriptorSetLayout);
-		descriptorSet.create(MAX_FRAMES_IN_FLIGHT, descriptorSetLayout, descriptorPool, device, uniformBuffer);
+		descriptorSet.create(MAX_FRAMES_IN_FLIGHT, descriptorSetLayout, descriptorPool, device, uniformBuffer, gaussianBuffer);
 		commandBuffer.createCommandBuffer(device);
 		createSyncObjects();
 	}
@@ -122,7 +152,7 @@ class Application
 
 		auto [result, imageIndex] = swapChain.getSwapChain().acquireNextImage(UINT64_MAX, *presentCompleteSemaphore, nullptr);
 
-		commandBuffer.recordCommandBuffer(imageIndex, swapChain, graphicsPipeline, descriptorSet);
+		commandBuffer.recordCommandBuffer(imageIndex, swapChain, graphicsPipeline, descriptorSet, gaussianBuffer.getCount());
 
 		device.getQueue().waitIdle();        // NOTE: for simplicity, wait for the queue to be idle before starting the frame
 		                         // In the next chapter you see how to use multiple frames in flight and fences to sync

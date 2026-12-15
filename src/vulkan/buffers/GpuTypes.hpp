@@ -12,6 +12,7 @@ struct CameraUBO
     alignas(16) glm::mat4 model;
     alignas(16) glm::mat4 view;
     alignas(16) glm::mat4 proj;
+    alignas(16) glm::vec4 viewport; // (width, height, 0, 0) in pixels, needed to project the covariance
 };
 
 // Gaussian from the ply file 
@@ -27,3 +28,6 @@ struct GaussianData
 	alignas(16) glm::vec4 color; // vec4(r, g, b, alpha)
 	alignas(16) glm::vec4 covariance; // vec4(cov.x, cov.y, cov.z, 0.0f)
 };
+// must match the std430 stride of 'Gaussian' in shader.slang
+static_assert(sizeof(GaussianData) == 336, "GaussianData layout must match the shader");
+static_assert(sizeof(CameraUBO) == 208, "CameraUBO layout must match the shader");

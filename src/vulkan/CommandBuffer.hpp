@@ -18,7 +18,8 @@ class CommandBuffer
         void createCommandBuffer(Device const& device);
 
         void recordCommandBuffer(uint32_t imageIndex, SwapChain const& swapChain,
-                                GraphicsPipeline const& graphicsPipeline, DescriptorSet const& descriptorSet);
+                                GraphicsPipeline const& graphicsPipeline, DescriptorSet const& descriptorSet,
+                                uint32_t gaussianCount);
 
     private:   
         vk::raii::CommandPool commandPool = nullptr;

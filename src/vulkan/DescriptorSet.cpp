@@ -4,7 +4,8 @@ void DescriptorSet::create(uint8_t MAX_FRAMES_IN_FLIGHT,
                            DescriptorSetLayout const& layout, 
                            DescriptorPool const& descriptorPool,
                            Device const& device,
-                           UniformBuffer const& uniformBuffer)
+                           UniformBuffer const& uniformBuffer,
+                           GaussianBuffer const& gaussianBuffer)
 {
     // this vector holds MAX_FRAMES_IN_FLIGHT copies of the layout 
     std::vector<vk::DescriptorSetLayout> layouts(MAX_FRAMES_IN_FLIGHT, layout.getDescriptorSetLayout());
@@ -28,6 +29,14 @@ void DescriptorSet::create(uint8_t MAX_FRAMES_IN_FLIGHT,
             .range = uniformBuffer.getSizeUniformBufferObject(), 
         };
 
+        // the gaussian buffer is read-only during rendering, so all frames share the same buffer
+        vk::DescriptorBufferInfo gaussianBufferInfo
+        {
+            .buffer = gaussianBuffer.getBuffer(),
+            .offset = 0,
+            .range = gaussianBuffer.getSize(),
+        };
+
         std::array descriptorWrites = {
             vk::WriteDescriptorSet {
                 .dstSet = descriptorSets[i], // specify to update the descriptor set
@@ -38,7 +47,14 @@ void DescriptorSet::create(uint8_t MAX_FRAMES_IN_FLIGHT,
                 .pBufferInfo = &bufferInfo, // change this to the corresponding bufferInfo
             },
 
-            // copy the above for the other buffers
+            vk::WriteDescriptorSet {
+                .dstSet = descriptorSets[i],
+                .dstBinding = 1,
+                .dstArrayElement = 0,
+                .descriptorCount = 1,
+                .descriptorType = vk::DescriptorType::eStorageBuffer,
+                .pBufferInfo = &gaussianBufferInfo,
+            },
         };
 
 

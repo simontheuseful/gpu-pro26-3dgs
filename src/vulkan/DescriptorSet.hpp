@@ -4,6 +4,7 @@
 #include "vulkan/Device.hpp"
 #include "vulkan/DescriptorSetLayout.hpp"
 #include "vulkan/DescriptorPool.hpp"
+#include "vulkan/buffers/GaussianBuffer.hpp"
 
 class DescriptorSet
 {
@@ -14,7 +15,8 @@ public:
                 DescriptorSetLayout const& layout, 
                 DescriptorPool const& descriptorPool,
                 Device const& device,
-                UniformBuffer const& uniformBuffer
+                UniformBuffer const& uniformBuffer,
+                GaussianBuffer const& gaussianBuffer
                 );
 
 private:
