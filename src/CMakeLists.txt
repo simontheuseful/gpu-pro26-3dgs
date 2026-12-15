@@ -46,7 +46,7 @@ target_compile_definitions(${TEMPLATE_NAME} PRIVATE
     GLM_FORCE_DEPTH_ZERO_TO_ONE
     # Absolute paths, so the program finds its files from any working directory
     SHADER_DIR="${SHADER_OUT_DIR}/"
-    ASSET_DIR="${PROJECT_SOURCE_DIR}/assets/")
+    ASSET_DIR="${PROJECT_SOURCE_DIR}/src/plyAssets/")
  
 if(ENABLE_CPP20_MODULE)
     target_compile_definitions(${TEMPLATE_NAME} PRIVATE USE_CPP20_MODULES=1)

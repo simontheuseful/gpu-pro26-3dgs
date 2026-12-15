@@ -65,7 +65,7 @@ class Application
 	void run()
 	{
 		window.initWindow(camera);
-		gaussianLoader.loadGaussians("src/plyAssets/single_gaussian.ply");
+		gaussianLoader.loadGaussians(ASSET_DIR "single_gaussian.ply");
 		initVulkan();
 		mainLoop();
 		window.cleanup();
