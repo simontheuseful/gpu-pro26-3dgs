@@ -118,7 +118,7 @@ class Application
 
 	void drawFrame()
 	{
-		uint32_t frameIndex = commandBuffer.getFrameIndex();
+		uint32_t &frameIndex = commandBuffer.getFrameIndex();
 		auto fenceResult = device.getLogical().waitForFences(*inFlightFences[frameIndex], vk::True, UINT64_MAX);
 		if (fenceResult != vk::Result::eSuccess)
 		{
