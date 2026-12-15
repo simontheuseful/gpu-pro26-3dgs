@@ -6,6 +6,7 @@
 #include "vulkan/DescriptorSetLayout.hpp"
 #include "vulkan/DescriptorPool.hpp"
 #include "vulkan/buffers/UniformBuffer.hpp"
+#include "vulkan/buffers/GaussianBuffer.hpp"
 #include "vulkan/DescriptorSet.hpp"
 #include "vulkan/GraphicsPipeline.hpp"
 #include "vulkan/CommandBuffer.hpp"
@@ -54,6 +55,7 @@ class Application
 	DescriptorSetLayout descriptorSetLayout;
 	GraphicsPipeline graphicsPipeline;
 	UniformBuffer uniformBuffer;
+	GaussianBuffer gaussianBuffer;
 	DescriptorPool descriptorPool;
 	DescriptorSet descriptorSet;
 	CommandBuffer commandBuffer;
@@ -84,6 +86,10 @@ class Application
 		descriptorSetLayout.create(device);
 		graphicsPipeline.create(device, swapChain, descriptorSetLayout);
 		commandBuffer.createCommandPool(device);
+		gaussianBuffer.createGaussianBuffer(
+			gaussianLoader.getGaussians(),
+			commandBuffer.getCommandPool(),
+			device);
 		uniformBuffer.create(MAX_FRAMES_IN_FLIGHT, device);
 		// TODO create vertex, index buffers?
 		descriptorPool.create(MAX_FRAMES_IN_FLIGHT, device, descriptorSetLayout);
