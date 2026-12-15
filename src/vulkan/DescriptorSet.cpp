@@ -4,7 +4,8 @@ void DescriptorSet::create(uint8_t MAX_FRAMES_IN_FLIGHT,
                            DescriptorSetLayout const& layout, 
                            DescriptorPool const& descriptorPool,
                            Device const& device,
-                           UniformBuffer const& uniformBuffer)
+                           UniformBuffer const& uniformBuffer,
+                           GaussianBuffer const& gaussianBuffer)
 {
     // this vector holds MAX_FRAMES_IN_FLIGHT copies of the layout 
     std::vector<vk::DescriptorSetLayout> layouts(MAX_FRAMES_IN_FLIGHT, layout.getDescriptorSetLayout());
@@ -19,8 +20,7 @@ void DescriptorSet::create(uint8_t MAX_FRAMES_IN_FLIGHT,
 
     for (size_t i = 0; i < MAX_FRAMES_IN_FLIGHT; i++)
     {
-        // this must be extended when more buffers are added
-        vk::DescriptorBufferInfo bufferInfo
+        vk::DescriptorBufferInfo uniformBufferInfo
         {
             .buffer = uniformBuffer.getUniformBuffers()[i],
             .offset = 0,
@@ -28,17 +28,30 @@ void DescriptorSet::create(uint8_t MAX_FRAMES_IN_FLIGHT,
             .range = uniformBuffer.getSizeUniformBufferObject(), 
         };
 
+        vk::DescriptorBufferInfo gaussianBufferInfo
+        {
+            .buffer = gaussianBuffer.getBuffer(),
+            .offset = 0,
+            .range = uniformBuffer.getSizeUniformBufferObject(),
+        };
+
         std::array descriptorWrites = {
             vk::WriteDescriptorSet {
                 .dstSet = descriptorSets[i], // specify to update the descriptor set
-                .dstBinding = 0, // this must change according to the uniform binding
+                .dstBinding = 0, 
                 .dstArrayElement = 0, 
                 .descriptorCount = 1,
-                .descriptorType = vk::DescriptorType::eUniformBuffer, // this must be change for every different type
-                .pBufferInfo = &bufferInfo, // change this to the corresponding bufferInfo
+                .descriptorType = vk::DescriptorType::eUniformBuffer, 
+                .pBufferInfo = &uniformBufferInfo, 
             },
-
-            // copy the above for the other buffers
+            vk::WriteDescriptorSet {
+                .dstSet = descriptorSets[i], // specify to update the descriptor set
+                .dstBinding = 1,
+                .dstArrayElement = 0,
+                .descriptorCount = 1,
+                .descriptorType = vk::DescriptorType::eStorageBuffer,
+                .pBufferInfo = &gaussianBufferInfo,
+            },
         };
 
 
