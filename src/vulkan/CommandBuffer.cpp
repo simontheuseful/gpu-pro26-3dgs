@@ -10,17 +10,22 @@ void CommandBuffer::createCommandPool(Device const& device){
     commandPool = vk::raii::CommandPool(device.getLogical(), poolInfo);
 }
 
-void CommandBuffer::createCommandBuffer(Device const& device)
+void CommandBuffer::createCommandBuffer(Device const& device, uint8_t MAX_FRAMES_IN_FLIGHT)
 {
     // ePrimary allows for submition to a queue for excecution 
-    vk::CommandBufferAllocateInfo allocInfo{ .commandPool = commandPool, .level = vk::CommandBufferLevel::ePrimary, .commandBufferCount = 1 };
+    vk::CommandBufferAllocateInfo allocInfo{ .commandPool = commandPool, .level = vk::CommandBufferLevel::ePrimary, .commandBufferCount = MAX_FRAMES_IN_FLIGHT };
 
-    commandBuffer = std::move(vk::raii::CommandBuffers(device.getLogical(), allocInfo).front());
+    commandBuffers = vk::raii::CommandBuffers(device.getLogical(), allocInfo);
 }
 
 void CommandBuffer::recordCommandBuffer(uint32_t imageIndex, SwapChain const& swapChain,
                                         GraphicsPipeline const& graphicsPipeline, DescriptorSet const& descriptorSet)
 {
+    // NOTE: the difference between frameIndex and imageIndex
+    // imageIndex is chosen by the driver, returned by 'aquireNextImage' (it tells us what image will be chosen to render and present)
+    // the order is not deterministic! could be 0,2,1 or 2,0,1 (with three swapchain images)
+    // frameIndex tells us what set of the per-frame resource can be used while the GPU works with the other one 
+    auto &commandBuffer = commandBuffers[frameIndex];
     commandBuffer.begin({});
 
     // Before starting rendering, transition the swapchain image to vk::ImageLayout::eColorAttachmentOptimal
@@ -108,5 +113,5 @@ void CommandBuffer::transition_image_layout(
         .dependencyFlags         = {},
         .imageMemoryBarrierCount = 1,
         .pImageMemoryBarriers    = &barrier};
-    commandBuffer.pipelineBarrier2(dependency_info);
+    commandBuffers[frameIndex].pipelineBarrier2(dependency_info);
 }

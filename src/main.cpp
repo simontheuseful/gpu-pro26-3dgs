@@ -60,9 +60,9 @@ class Application
 	DescriptorSet descriptorSet;
 	CommandBuffer commandBuffer;
 
-	vk::raii::Semaphore presentCompleteSemaphore = nullptr;
-	vk::raii::Semaphore renderFinishedSemaphore  = nullptr;
-	vk::raii::Fence     drawFence                = nullptr;
+	std::vector<vk::raii::Semaphore> presentCompleteSemaphores;
+	std::vector<vk::raii::Semaphore> renderFinishedSemaphores;
+	std::vector<vk::raii::Fence>     inFlightFences;
   public:
 	void run()
 	{
@@ -93,8 +93,8 @@ class Application
 		uniformBuffer.create(MAX_FRAMES_IN_FLIGHT, device);
 		// TODO create vertex, index buffers?
 		descriptorPool.create(MAX_FRAMES_IN_FLIGHT, device, descriptorSetLayout);
-		descriptorSet.create(MAX_FRAMES_IN_FLIGHT, descriptorSetLayout, descriptorPool, device, uniformBuffer, gaussianBuffer);
-		commandBuffer.createCommandBuffer(device);
+		descriptorSet.create(MAX_FRAMES_IN_FLIGHT, descriptorSetLayout, descriptorPool, device, uniformBuffer);
+		commandBuffer.createCommandBuffer(device, MAX_FRAMES_IN_FLIGHT);
 		createSyncObjects();
 	}
 
@@ -118,37 +118,33 @@ class Application
 
 	void drawFrame()
 	{
-		uint32_t frameIndex = commandBuffer.getFrameIndex();
-		auto fenceResult = device.getLogical().waitForFences(*drawFence, vk::True, UINT64_MAX);
+		uint32_t &frameIndex = commandBuffer.getFrameIndex();
+		auto fenceResult = device.getLogical().waitForFences(*inFlightFences[frameIndex], vk::True, UINT64_MAX);
 		if (fenceResult != vk::Result::eSuccess)
 		{
 			throw std::runtime_error("failed to wait for fence!");
 		}
-		device.getLogical().resetFences(*drawFence);
+		device.getLogical().resetFences(*inFlightFences[frameIndex]);
 
-		auto [result, imageIndex] = swapChain.getSwapChain().acquireNextImage(UINT64_MAX, *presentCompleteSemaphore, nullptr);
+		auto [result, imageIndex] = swapChain.getSwapChain().acquireNextImage(UINT64_MAX, *presentCompleteSemaphores[frameIndex], nullptr);
 
+		commandBuffer.getCommandBuffers()[frameIndex].reset();
 		commandBuffer.recordCommandBuffer(imageIndex, swapChain, graphicsPipeline, descriptorSet);
-
-		device.getQueue().waitIdle();        // NOTE: for simplicity, wait for the queue to be idle before starting the frame
-		                         // In the next chapter you see how to use multiple frames in flight and fences to sync
 
 		uniformBuffer.updateUniformBuffer(camera, frameIndex, swapChain);
 
-		// TODO : presentCompleteSemaphore, commandBuffer, renderFinishedSemaphore should be vectors! 
-		// and the index should be determined by frameIndex!
 		vk::PipelineStageFlags waitDestinationStageMask(vk::PipelineStageFlagBits::eColorAttachmentOutput);
 		const vk::SubmitInfo   submitInfo{.waitSemaphoreCount   = 1,
-		                                  .pWaitSemaphores      = &*presentCompleteSemaphore,
+		                                  .pWaitSemaphores      = &*presentCompleteSemaphores[frameIndex],
 		                                  .pWaitDstStageMask    = &waitDestinationStageMask,
 		                                  .commandBufferCount   = 1,
-		                                  .pCommandBuffers      = &*commandBuffer.getCommandBuffer(),
+		                                  .pCommandBuffers      = &*commandBuffer.getCommandBuffers()[frameIndex],
 		                                  .signalSemaphoreCount = 1,
-		                                  .pSignalSemaphores    = &*renderFinishedSemaphore};
-		device.getQueue().submit(submitInfo, *drawFence);
+		                                  .pSignalSemaphores    = &*renderFinishedSemaphores[imageIndex]};
+		device.getQueue().submit(submitInfo, *inFlightFences[frameIndex]);
 
 		const vk::PresentInfoKHR presentInfoKHR{.waitSemaphoreCount = 1,
-												.pWaitSemaphores = &*renderFinishedSemaphore,
+												.pWaitSemaphores = &*renderFinishedSemaphores[imageIndex],
 												.swapchainCount = 1,
 												.pSwapchains = &*swapChain.getSwapChain(),
 												.pImageIndices = &imageIndex};
@@ -260,9 +256,21 @@ class Application
 	}
 
 	void createSyncObjects(){
-		presentCompleteSemaphore = vk::raii::Semaphore(device.getLogical(), vk::SemaphoreCreateInfo());
-		renderFinishedSemaphore  = vk::raii::Semaphore(device.getLogical(), vk::SemaphoreCreateInfo());
-		drawFence                = vk::raii::Fence(device.getLogical(), {.flags = vk::FenceCreateFlagBits::eSignaled});
+		assert(presentCompleteSemaphores.empty() && renderFinishedSemaphores.empty() && inFlightFences.empty());
+
+		// unlike for presentCompleteSemaphores and inFlightFences, this is not determined by MAX_FRAMES_IN_FLIGHT 
+		// a swapchain can have more images than MAX_FRAMES_IN_FLIGHT
+		// there is no garantee that 'acquireNextImage' returns image indices in the same pattern as frameIndex
+		// therefore renderFinishedSemaphores is signaled by imageIndex and not frameIndex
+		// otherwise if signaled by frameIndex, the semaphore can be freed even while the GPU is still working on the image
+		for(size_t i =0 ; i< swapChain.getSCImages().size(); i++) 
+			renderFinishedSemaphores.emplace_back(device.getLogical(), vk::SemaphoreCreateInfo());
+
+		for(size_t i = 0; i < MAX_FRAMES_IN_FLIGHT; i++)
+		{
+			presentCompleteSemaphores.emplace_back(device.getLogical(), vk::SemaphoreCreateInfo());
+			inFlightFences.emplace_back(device.getLogical(), vk::FenceCreateInfo{.flags = vk::FenceCreateFlagBits::eSignaled});
+		}
 	}
 
 	std::vector<const char*> getRequiredInstanceExtensions(){
