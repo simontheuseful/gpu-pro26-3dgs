@@ -93,7 +93,7 @@ class Application
 		uniformBuffer.create(MAX_FRAMES_IN_FLIGHT, device);
 		// TODO create vertex, index buffers?
 		descriptorPool.create(MAX_FRAMES_IN_FLIGHT, device, descriptorSetLayout);
-		descriptorSet.create(MAX_FRAMES_IN_FLIGHT, descriptorSetLayout, descriptorPool, device, uniformBuffer);
+		descriptorSet.create(MAX_FRAMES_IN_FLIGHT, descriptorSetLayout, descriptorPool, device, uniformBuffer, gaussianBuffer);
 		commandBuffer.createCommandBuffer(device, MAX_FRAMES_IN_FLIGHT);
 		createSyncObjects();
 	}
