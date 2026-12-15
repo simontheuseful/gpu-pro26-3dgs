@@ -13,16 +13,17 @@ void GaussianBuffer::createGaussianBuffer(
         positions.push_back(gaussian.position);
     }
 
-    const vk::DeviceSize size = positions.size() * sizeof(glm::vec4);
+    const vk::DeviceSize gaussianSize = positions.size() * sizeof(glm::vec4);
 
     auto [newBuffer, newMemory] = Buffer::createDeviceLocalBuffer(
         positions.data(),
-        size,
+        gaussianSize,
         vk::BufferUsageFlagBits::eStorageBuffer,
         commandPool,
         device.getQueue(),
         device);
 
+    size = gaussianSize;
     buffer = std::move(newBuffer);
     memory = std::move(newMemory);
 }
