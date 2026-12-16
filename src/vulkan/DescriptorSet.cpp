@@ -45,7 +45,7 @@ void DescriptorSet::create(uint8_t MAX_FRAMES_IN_FLIGHT,
                 .pBufferInfo = &uniformBufferInfo, 
             },
             vk::WriteDescriptorSet {
-                .dstSet = descriptorSets[i], // specify to update the descriptor set
+                .dstSet = descriptorSets[i],
                 .dstBinding = 1,
                 .dstArrayElement = 0,
                 .descriptorCount = 1,
