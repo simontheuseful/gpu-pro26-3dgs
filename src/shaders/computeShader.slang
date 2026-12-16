@@ -12,7 +12,7 @@ struct Gaussian {
 ConstantBuffer<UniformBuffer> ubo;
 
 
-[[vk::binding(0, 0)]]   
+[[vk::binding(1, 0)]]   
 RWStructuredBuffer<Gaussian> gaussians;
 
 
@@ -20,5 +20,5 @@ RWStructuredBuffer<Gaussian> gaussians;
 [numthreads(256, 1, 1)]
 void main(uint3 id : SV_DispatchThreadID)
 {
-    
+
 }

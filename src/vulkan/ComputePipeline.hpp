@@ -2,33 +2,41 @@
 
 #include "VulkanInclude.hpp"
 #include "vulkan/utils/ShaderUtils.hpp"
+#include "vulkan/DescriptorSetLayout.hpp"
 #include "vulkan/Device.hpp"
 
 class ComputePipeline
 {
 public:
+    vk::raii::PipelineLayout const& getComputePipelineLayout() const { return compPipelineLayout; }
+    vk::raii::Pipeline const& getComputePipeline() const { return  compPipeline; }
 
-    //void create(Device const& device){
-    //    vk::raii::ShaderModule shaderModeule = ShaderUtils::createShaderModule(ShaderUtils::readFile(SHADER_DIR "computeShader.spv"), device);
+    void create(Device const& device, DescriptorSetLayout const& descriptorSetLayout){
+        vk::raii::ShaderModule shaderModeule = ShaderUtils::createShaderModule(ShaderUtils::readFile(SHADER_DIR "computeShader.spv"), device);
 
-    //    vk::PipelineShaderStageCreateInfo computeShaderStageInfo = {
-    //        .stage = vk::ShaderStageFlagBits::eCompute,
-    //        .module = shaderModeule, 
-    //        .pName = "compMain",
-    //    };
+        vk::PipelineShaderStageCreateInfo compShaderStageInfo = {
+            .stage = vk::ShaderStageFlagBits::eCompute,
+            .module = shaderModeule, 
+            .pName = "main",
+        };
 
-    //    vk::PipelineLayoutCreateInfo pipelineLayoutInfo{
-    //        .setLayoutCount = 1,
-    //        //.pSetLayouts = &*computeDescriptorSetLayout, // TODO : Descriptor Layout to be implemented 
-    //    };
-    //    computePipelineLayout = vk::raii::PipelineLayout(device.getLogical(), pipelineLayoutInfo);
-    //    vk::ComputePipelineCreateInfo pipelineInfo = {
-    //        .stage = computeShaderStageInfo, 
-    //        .layout = *computePipelineLayout,
-    //    };
-    //    computePipeline = vk::raii::Pipeline(device.getLogical(), nullptr, pipelineInfo);
-    //};
+        vk::PipelineLayoutCreateInfo compPipelineLayoutInfo{
+            .setLayoutCount = 1,
+            .pSetLayouts = &*descriptorSetLayout.getDescriptorSetLayout(),
+            .pushConstantRangeCount = 0,
+            .pPushConstantRanges = nullptr,
+        };
+
+        compPipelineLayout = vk::raii::PipelineLayout(device.getLogical(), compPipelineLayoutInfo);
+
+        vk::ComputePipelineCreateInfo compPipelineInfo = {
+            .stage = compShaderStageInfo, 
+            .layout = *compPipelineLayout,
+        };
+
+        compPipeline = vk::raii::Pipeline(device.getLogical(), nullptr, compPipelineInfo);
+    };
 private:
-        vk::raii::PipelineLayout computePipelineLayout = nullptr;
-        vk::raii::Pipeline computePipeline = nullptr;
+        vk::raii::PipelineLayout compPipelineLayout = nullptr;
+        vk::raii::Pipeline compPipeline = nullptr;
 };
