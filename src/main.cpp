@@ -9,6 +9,7 @@
 #include "vulkan/buffers/GaussianBuffer.hpp"
 #include "vulkan/DescriptorSet.hpp"
 #include "vulkan/GraphicsPipeline.hpp"
+#include "vulkan/ComputePipeline.hpp"
 #include "vulkan/CommandBuffer.hpp"
 
 #include "GaussianLoader/GaussianLoader.hpp"
@@ -54,6 +55,7 @@ class Application
 	SwapChain swapChain;
 	DescriptorSetLayout descriptorSetLayout;
 	GraphicsPipeline graphicsPipeline;
+	ComputePipeline computePipeline;
 	UniformBuffer uniformBuffer;
 	GaussianBuffer gaussianBuffer;
 	DescriptorPool descriptorPool;
@@ -85,6 +87,7 @@ class Application
 		swapChain.create(device, window.getWindow(), surface); //create image Views inside
 		descriptorSetLayout.create(device);
 		graphicsPipeline.create(device, swapChain, descriptorSetLayout);
+		computePipeline.create(device, descriptorSetLayout);
 		commandBuffer.createCommandPool(device);
 		gaussianBuffer.createGaussianBuffer(
 			gaussianLoader.getGaussians(),
@@ -93,7 +96,7 @@ class Application
 		uniformBuffer.create(MAX_FRAMES_IN_FLIGHT, device);
 		// TODO create vertex, index buffers?
 		descriptorPool.create(MAX_FRAMES_IN_FLIGHT, device, descriptorSetLayout);
-		descriptorSet.create(MAX_FRAMES_IN_FLIGHT, descriptorSetLayout, descriptorPool, device, uniformBuffer);
+		descriptorSet.create(MAX_FRAMES_IN_FLIGHT, descriptorSetLayout, descriptorPool, device, uniformBuffer, gaussianBuffer);
 		commandBuffer.createCommandBuffer(device, MAX_FRAMES_IN_FLIGHT);
 		createSyncObjects();
 	}

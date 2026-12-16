@@ -14,9 +14,14 @@ void DescriptorSetLayout::create(Device const& device)
             .binding = 0, // slot number that has to match the shader 
             .descriptorType = vk::DescriptorType::eUniformBuffer,
             .descriptorCount = 1,
-            .stageFlags = vk::ShaderStageFlagBits::eVertex // this will be specific for the given gpu stage
+            .stageFlags = vk::ShaderStageFlagBits::eVertex | vk::ShaderStageFlagBits::eCompute
         },
-        // later add more, for other buffers (e.g. StorageBuffer)
+        vk::DescriptorSetLayoutBinding {
+            .binding = 1,
+            .descriptorType = vk::DescriptorType::eStorageBuffer,
+            .descriptorCount = 1,
+            .stageFlags = vk::ShaderStageFlagBits::eCompute 
+        },
 
     };
 
