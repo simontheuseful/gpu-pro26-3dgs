@@ -3,6 +3,7 @@
 #include "vulkan/Window.hpp"
 #include "vulkan/Device.hpp"
 #include "vulkan/SwapChain.hpp"
+#include "vulkan/RenderTarget.hpp"
 #include "vulkan/DescriptorSetLayout.hpp"
 #include "vulkan/DescriptorPool.hpp"
 #include "vulkan/buffers/UniformBuffer.hpp"
@@ -53,6 +54,7 @@ class Application
 	// and swapchain, buffers before the device
 	Device device; 
 	SwapChain swapChain;
+	RenderTarget renderTarget;
 	DescriptorSetLayout descriptorSetLayout;
 	GraphicsPipeline graphicsPipeline;
 	ComputePipeline computePipeline;
@@ -65,6 +67,11 @@ class Application
 	std::vector<vk::raii::Semaphore> presentCompleteSemaphores;
 	std::vector<vk::raii::Semaphore> renderFinishedSemaphores;
 	std::vector<vk::raii::Fence>     inFlightFences;
+
+	// selects which pipeline renders the frame 
+	// TODO : later toggled by a key / button
+	bool COMPUTEPIPELINEACTIVE = false;
+
   public:
 	void run()
 	{
@@ -85,8 +92,9 @@ class Application
 		createSurface();
 		device.create(instance, surface); // picks physical device and crates logical
 		swapChain.create(device, window.getWindow(), surface); //create image Views inside
+		renderTarget.create(device, swapChain.getSCExtent(), MAX_FRAMES_IN_FLIGHT);
 		descriptorSetLayout.create(device);
-		graphicsPipeline.create(device, swapChain, descriptorSetLayout);
+		graphicsPipeline.create(device, renderTarget.getFormat(), descriptorSetLayout);
 		computePipeline.create(device, descriptorSetLayout);
 		commandBuffer.createCommandPool(device);
 		gaussianBuffer.createGaussianBuffer(
@@ -96,7 +104,7 @@ class Application
 		uniformBuffer.create(MAX_FRAMES_IN_FLIGHT, device);
 		// TODO create vertex, index buffers?
 		descriptorPool.create(MAX_FRAMES_IN_FLIGHT, device, descriptorSetLayout);
-		descriptorSet.create(MAX_FRAMES_IN_FLIGHT, descriptorSetLayout, descriptorPool, device, uniformBuffer, gaussianBuffer);
+		descriptorSet.create(MAX_FRAMES_IN_FLIGHT, descriptorSetLayout, descriptorPool, device, uniformBuffer, gaussianBuffer, renderTarget);
 		commandBuffer.createCommandBuffer(device, MAX_FRAMES_IN_FLIGHT);
 		createSyncObjects();
 	}
@@ -132,7 +140,8 @@ class Application
 		auto [result, imageIndex] = swapChain.getSwapChain().acquireNextImage(UINT64_MAX, *presentCompleteSemaphores[frameIndex], nullptr);
 
 		commandBuffer.getCommandBuffers()[frameIndex].reset();
-		commandBuffer.recordCommandBuffer(imageIndex, swapChain, graphicsPipeline, descriptorSet);
+		commandBuffer.recordCommandBuffer(imageIndex, swapChain, renderTarget, COMPUTEPIPELINEACTIVE,
+		                                  graphicsPipeline, computePipeline, descriptorSet);
 
 		uniformBuffer.updateUniformBuffer(camera, frameIndex, swapChain);
 

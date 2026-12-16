@@ -22,6 +22,13 @@ void DescriptorSetLayout::create(Device const& device)
             .descriptorCount = 1,
             .stageFlags = vk::ShaderStageFlagBits::eCompute 
         },
+        // for the image output of the compute shader to write on 
+        vk::DescriptorSetLayoutBinding{
+            .binding = 2,
+            .descriptorType = vk::DescriptorType::eStorageImage,
+            .descriptorCount = 1,
+            .stageFlags = vk::ShaderStageFlagBits::eCompute,
+        },
 
     };
 

@@ -1,5 +1,5 @@
 #include "vulkan/GraphicsPipeline.hpp"
-void GraphicsPipeline::create(Device const& device, SwapChain const& swapChain, DescriptorSetLayout const& descriptorSetLayout)
+void GraphicsPipeline::create(Device const& device, vk::Format colorFormat, DescriptorSetLayout const& descriptorSetLayout)
 {
     // .exe is inside the Debug folder, so first we need to exit it to get to the shaders folder
     std::cout << "current path" << std::filesystem::current_path() << std::endl;
@@ -59,7 +59,7 @@ void GraphicsPipeline::create(Device const& device, SwapChain const& swapChain, 
         .pDynamicState       = &dynamicState,
         .layout              = pipelineLayout,
         .renderPass          = nullptr}, // we are using dynamic render pass and not the traditional
-        {.colorAttachmentCount = 1, .pColorAttachmentFormats = &swapChain.getSCSurfaceFormat().format}};
+        {.colorAttachmentCount = 1, .pColorAttachmentFormats = &colorFormat}};
 
         // create the pipeline
         graphicsPipeline = vk::raii::Pipeline(device.getLogical(), nullptr, pipelineCreateInfoChain.get<vk::GraphicsPipelineCreateInfo>());

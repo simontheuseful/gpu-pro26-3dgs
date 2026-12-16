@@ -5,7 +5,8 @@ void DescriptorSet::create(uint8_t MAX_FRAMES_IN_FLIGHT,
                            DescriptorPool const& descriptorPool,
                            Device const& device,
                            UniformBuffer const& uniformBuffer,
-                           GaussianBuffer const& gaussianBuffer)
+                           GaussianBuffer const& gaussianBuffer,
+                           RenderTarget const& offscreenImage)
 {
     // this vector holds MAX_FRAMES_IN_FLIGHT copies of the layout 
     std::vector<vk::DescriptorSetLayout> layouts(MAX_FRAMES_IN_FLIGHT, layout.getDescriptorSetLayout());
@@ -35,6 +36,12 @@ void DescriptorSet::create(uint8_t MAX_FRAMES_IN_FLIGHT,
             .range = gaussianBuffer.getSize(),
         };
 
+        vk::DescriptorImageInfo offscreenImageInfo
+        {
+            .imageView = offscreenImage.getOffscreenImageViews()[i],
+            .imageLayout = vk::ImageLayout::eGeneral,
+        };
+
         std::array descriptorWrites = {
             vk::WriteDescriptorSet {
                 .dstSet = descriptorSets[i], // specify to update the descriptor set
@@ -52,6 +59,14 @@ void DescriptorSet::create(uint8_t MAX_FRAMES_IN_FLIGHT,
                 .descriptorType = vk::DescriptorType::eStorageBuffer,
                 .pBufferInfo = &gaussianBufferInfo,
             },
+            vk::WriteDescriptorSet{
+                .dstSet = descriptorSets[i],
+                .dstBinding = 2,
+                .dstArrayElement = 0,
+                .descriptorCount = 1,
+                .descriptorType = vk::DescriptorType::eStorageImage,
+                .pImageInfo = &offscreenImageInfo,
+            }
         };
 
 

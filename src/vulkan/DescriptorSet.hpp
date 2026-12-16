@@ -6,6 +6,7 @@
 #include "vulkan/DescriptorPool.hpp"
 #include "vulkan/buffers/UniformBuffer.hpp"
 #include "vulkan/buffers/GaussianBuffer.hpp"
+#include "vulkan/RenderTarget.hpp"
 
 class DescriptorSet
 {
@@ -17,7 +18,8 @@ public:
                 DescriptorPool const& descriptorPool,
                 Device const& device,
                 UniformBuffer const& uniformBuffer,
-                GaussianBuffer const& gaussianBuffer
+                GaussianBuffer const& gaussianBuffer,
+                RenderTarget const& offscreenImage
                 );
 
 private:

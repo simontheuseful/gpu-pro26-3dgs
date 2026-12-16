@@ -13,7 +13,8 @@ class GraphicsPipeline
         vk::raii::PipelineLayout const& getPipelineLayout() const { return pipelineLayout; }
         vk::raii::Pipeline const& getGraphicsPipeline() const {return  graphicsPipeline;}
 
-        void create(Device const& device, SwapChain const& swapChain, DescriptorSetLayout const& descriptorSetLayout);
+        // colorFormat: format of the image the pipeline renders into (the offscreen image, not the swapchain)
+        void create(Device const& device, vk::Format colorFormat, DescriptorSetLayout const& descriptorSetLayout);
 
     private:
         vk::raii::PipelineLayout pipelineLayout = nullptr;
