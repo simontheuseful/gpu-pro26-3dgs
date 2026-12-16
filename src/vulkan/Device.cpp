@@ -114,3 +114,19 @@ void Device::createLogicalDevice(vk::raii::SurfaceKHR const& surface)
 	device = vk::raii::Device(physicalDevice, deviceCreateInfo);
 	queue = vk::raii::Queue(device, queueIndex, 0);
 }
+
+// private function that only will be visible in this file 
+uint32_t Device::findMemoryType(uint32_t typeFilter, vk::MemoryPropertyFlags properties) const
+{
+    vk::PhysicalDeviceMemoryProperties memProperties = getPhysical().getMemoryProperties();
+
+    for (uint32_t i = 0; i < memProperties.memoryTypeCount; i++)
+    {
+        if ((typeFilter & (1 << i)) && (memProperties.memoryTypes[i].propertyFlags & properties) == properties)
+        {
+            return i;
+        }
+    }
+
+    throw std::runtime_error("failed to find suitable memory type!");
+}

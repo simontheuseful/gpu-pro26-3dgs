@@ -1,4 +1,6 @@
 #pragma once
+#include <optional>
+#include <iostream>
 #include "vulkan/VulkanInclude.hpp"
 #include "vulkan/Window.hpp"
 #include "vulkan/Device.hpp"

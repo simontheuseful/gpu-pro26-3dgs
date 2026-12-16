@@ -3,11 +3,20 @@
 void SwapChain::create(Device const& device, GLFWwindow *window, vk::raii::SurfaceKHR const& surface)
 {
     vk::SurfaceCapabilitiesKHR surfaceCapabilities = device.getPhysical().getSurfaceCapabilitiesKHR( *surface );
+
+    if((surfaceCapabilities.supportedUsageFlags & vk::ImageUsageFlagBits::eTransferDst) != vk::ImageUsageFlagBits::eTransferDst)
+        throw std::runtime_error("surface does not support eTransferDst");
+
     swapChainExtent                                = chooseSwapExtent(surfaceCapabilities, window);
     uint32_t minImageCount                         = chooseSwapMinImageCount(surfaceCapabilities);
 
     std::vector<vk::SurfaceFormatKHR> availableFormats = device.getPhysical().getSurfaceFormatsKHR(*surface);
     swapChainSurfaceFormat                             = chooseSwapSurfaceFormat(availableFormats);
+
+    // optimal tiling are images with optimal layout for the gpu (for the output of the compute shader)
+    if (!(device.getPhysical().getFormatProperties(swapChainSurfaceFormat.format).optimalTilingFeatures & vk::FormatFeatureFlagBits::eBlitDst))
+        throw std::runtime_error("optimalTiling for dest Blit not supported");
+
 
     std::vector<vk::PresentModeKHR> availablePresentModes = device.getPhysical().getSurfacePresentModesKHR(*surface);
     vk::PresentModeKHR              presentMode           = chooseSwapPresentMode(availablePresentModes);
@@ -18,7 +27,9 @@ void SwapChain::create(Device const& device, GLFWwindow *window, vk::raii::Surfa
                                             .imageColorSpace  = swapChainSurfaceFormat.colorSpace,
                                             .imageExtent      = swapChainExtent,
                                             .imageArrayLayers = 1, // always 1 unless developing stereoscopic images
-                                            .imageUsage       = vk::ImageUsageFlagBits::eColorAttachment, // images are going to be rendered directly (no post processing)
+                                            // images are going to be rendered directly (no post processing)
+                                            // eColorAttachment is still necessary for the UI pass
+                                            .imageUsage       = vk::ImageUsageFlagBits::eColorAttachment | vk::ImageUsageFlagBits::eTransferDst,
                                             .imageSharingMode = vk::SharingMode::eExclusive, // the queue has ownership of the image and must explicitly transfer it before using in other queue family
                                             .preTransform     = surfaceCapabilities.currentTransform, // we don't want any transformation of the image
                                             .compositeAlpha   = vk::CompositeAlphaFlagBitsKHR::eOpaque,
@@ -38,11 +49,22 @@ vk::SurfaceFormatKHR SwapChain::chooseSwapSurfaceFormat(std::vector<vk::SurfaceF
 {
     assert(!availableFormats.empty());
 
-    const auto formatIt = std::ranges::find_if(
-        availableFormats,
-        [](const auto &format){return format.format == vk::Format::eB8G8R8A8Srgb && format.colorSpace == vk::ColorSpaceKHR::eSrgbNonlinear;});
-    // if the test fails, pick the first available format
-    return formatIt != availableFormats.end()? *formatIt : availableFormats[0];
+    std::optional<vk::SurfaceFormatKHR> fallBack;
+    for(const auto &format: availableFormats)
+    {
+        if(format.colorSpace != vk::ColorSpaceKHR::eSrgbNonlinear)
+            continue;
+        // prefer Unorm over sRGB as compute shaders can not write to sRGB storage images
+        // also gaussians are already stored in sRGB
+        if(format.format == vk::Format::eB8G8R8A8Unorm)
+            return format;
+        if(format.format == vk::Format::eR8G8B8A8Unorm)
+            fallBack = format;
+    }
+    if(fallBack.has_value())
+        std::cout << "WARNING: returning fallback format (RGBA8)" << std::endl;
+
+    return fallBack.value_or(availableFormats[0]);
 }
 
 

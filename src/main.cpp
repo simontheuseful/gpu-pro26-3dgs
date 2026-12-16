@@ -133,7 +133,11 @@ class Application
 
 		uniformBuffer.updateUniformBuffer(camera, frameIndex, swapChain);
 
-		vk::PipelineStageFlags waitDestinationStageMask(vk::PipelineStageFlagBits::eColorAttachmentOutput);
+		// this tells the gpu what output has to wait until the swapchain image is available
+		// eColorAttachmentOutput was blocked by presentCompleteSemaphore
+		// as the swapchain image is no longer the render target, we have to wait until the blit now 
+		// so the compute/graphics pipeline can run before the image is free
+		vk::PipelineStageFlags waitDestinationStageMask(vk::PipelineStageFlagBits::eTransfer);
 		const vk::SubmitInfo   submitInfo{.waitSemaphoreCount   = 1,
 		                                  .pWaitSemaphores      = &*presentCompleteSemaphores[frameIndex],
 		                                  .pWaitDstStageMask    = &waitDestinationStageMask,

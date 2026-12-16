@@ -15,6 +15,7 @@ class Device
         vk::raii::Queue const& getQueue() const { return queue; }
 
         void create(vk::raii::Instance const& instance, vk::raii::SurfaceKHR const& surface);
+        uint32_t findMemoryType(uint32_t typeFilter, vk::MemoryPropertyFlags properties) const;
 
     private:
 
