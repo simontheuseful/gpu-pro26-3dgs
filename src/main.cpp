@@ -18,6 +18,7 @@
 #include <memory>
 #include <cstdlib>
 #include <iostream>
+#include <fstream>
 #include <stdexcept>
 #include <map>
 #include <limits>
@@ -70,7 +71,7 @@ class Application
 
 	// selects which pipeline renders the frame 
 	// TODO : later toggled by a key / button
-	bool COMPUTEPIPELINEACTIVE = false;
+	bool COMPUTEPIPELINEACTIVE = true;
 
   public:
 	void run()
@@ -315,7 +316,8 @@ int main()
 	}
 	catch (const std::exception &e)
 	{
-		std::cerr << e.what() << std::endl;
+		std::ofstream log("startup-error.txt", std::ios::app);
+		log << e.what() << '\n';
 		return EXIT_FAILURE;
 	}
 
