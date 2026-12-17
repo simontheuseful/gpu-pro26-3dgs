@@ -8,7 +8,7 @@ struct Gaussian {
     float4 pos;
     float4 scale;
     float4 rot;
-    float4 shCoeffs;
+    float4 shCoeffs[16];
 
     float4 col;
     float4 covariance;
@@ -38,7 +38,7 @@ void main(uint3 id : SV_DispatchThreadID)
     gaussians[0].pos +
     gaussians[0].scale +
     gaussians[0].rot +
-    gaussians[0].shCoeffs +
+    gaussians[0].shCoeffs[0] +
     gaussians[0].col +
     gaussians[0].covariance
     );
