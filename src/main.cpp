@@ -1,4 +1,6 @@
 #include "vulkan/VulkanInclude.hpp"
+#include "vulkan/Instance.hpp"
+#include "vulkan/DebugMessanger.hpp"
 #include "vulkan/Camera.hpp"
 #include "vulkan/Window.hpp"
 #include "vulkan/Device.hpp"
@@ -21,32 +23,19 @@
 #include <fstream>
 #include <stdexcept>
 #include <map>
-#include <limits>
 #include <algorithm>
 
 
 // compile time evaluation of this expression 
 constexpr uint8_t MAX_FRAMES_IN_FLIGHT = 2;
 
-// enable validation layers for debug checking only when on Debug mode (NDEBUG)
-const std::vector<char const*> validationLayers={
-	"VK_LAYER_KHRONOS_validation"
-};
-
-#ifdef NDEBUG
-constexpr bool enableValidationLayers = false;
-#else 
-constexpr bool enableValidationLayers = true;
-#endif
-
 class Application
 {
   private:
 	Camera camera;
 	Window window;
-	vk::raii::Context context;
-	vk::raii::Instance instance = nullptr;	
-	vk::raii::DebugUtilsMessengerEXT debugMessenger = nullptr;
+	Instance instance;
+	DebugMessanger debugMessanger;
 	vk::raii::SurfaceKHR surface = nullptr;
 
 	GaussianLoader gaussianLoader;
@@ -71,12 +60,13 @@ class Application
 
 	// selects which pipeline renders the frame 
 	// TODO : later toggled by a key / button
-	bool COMPUTEPIPELINEACTIVE = true;
+	bool compute_pipeline_active = false;
+
 
   public:
 	void run()
 	{
-		window.initWindow(camera);
+		window.initWindow(camera, compute_pipeline_active);
 		gaussianLoader.loadGaussians(ASSET_DIR "single_gaussian.ply");
 		initVulkan();
 		mainLoop();
@@ -88,10 +78,10 @@ class Application
 
 	void initVulkan()
 	{
-		createInstance();
-		setupDebugMessenger();
+		instance.create();
+		debugMessanger.create(instance);
 		createSurface();
-		device.create(instance, surface); // picks physical device and crates logical
+		device.create(instance.getInstance(), surface); // picks physical device and crates logical
 		swapChain.create(device, window.getWindow(), surface); //create image Views inside
 		renderTarget.create(device, swapChain.getSCExtent(), MAX_FRAMES_IN_FLIGHT);
 		descriptorSetLayout.create(device);
@@ -141,7 +131,7 @@ class Application
 		auto [result, imageIndex] = swapChain.getSwapChain().acquireNextImage(UINT64_MAX, *presentCompleteSemaphores[frameIndex], nullptr);
 
 		commandBuffer.getCommandBuffers()[frameIndex].reset();
-		commandBuffer.recordCommandBuffer(imageIndex, swapChain, renderTarget, COMPUTEPIPELINEACTIVE,
+		commandBuffer.recordCommandBuffer(imageIndex, swapChain, renderTarget, compute_pipeline_active,
 		                                  graphicsPipeline, computePipeline, descriptorSet);
 
 		uniformBuffer.updateUniformBuffer(camera, frameIndex, swapChain);
@@ -181,95 +171,14 @@ class Application
 	}
 
 
-	void createInstance(){
-		constexpr vk::ApplicationInfo appInfo{.pApplicationName = "3DGS Renderer",
-											  .applicationVersion = VK_MAKE_VERSION(1, 0, 0),
-											  .pEngineName = "No Engine",
-											  .engineVersion = VK_MAKE_VERSION(1, 0, 0),
-											  .apiVersion = vk::ApiVersion14
-		};
-	
-		// For validation Layers
-		std::vector<char const*> requiredLayers;
-		if(enableValidationLayers){
-			requiredLayers.assign(validationLayers.begin(), validationLayers.end());
-		}
-
-		auto layerProperties = context.enumerateInstanceLayerProperties();
-
-        auto unsupportedLayerIt = std::ranges::find_if(requiredLayers, [&layerProperties](auto const &requiredLayer){
-																						return std::ranges::none_of(layerProperties,
-																							[requiredLayer](auto const &layerProperty){
-																								return strcmp(layerProperty.layerName, requiredLayer) == 0;
-																							});
-		});
-		if(unsupportedLayerIt != requiredLayers.end()){
-			throw std::runtime_error("Required Layer not supported: " + std::string(*unsupportedLayerIt));
-		}
-
-		// Create Extensions
-		auto requiredExtensions = getRequiredInstanceExtensions();
-
-		// Check if the required extensions are supported by the Vulkan implementation.
-		auto extensionProperties = context.enumerateInstanceExtensionProperties();
-		auto unsupportedPropertyIt =
-			std::ranges::find_if(requiredExtensions,
-									[&extensionProperties](auto const &requiredExtension) {
-										return std::ranges::none_of(extensionProperties,
-																	[requiredExtension](auto const &extensionProperty)
-																	 { return strcmp(extensionProperty.extensionName, requiredExtension) == 0; });
-									});
-
-		// find_if returns a pointer to the last element if none satisfied the predicate
-		// .end() points one past the last element 
-		if (unsupportedPropertyIt != requiredExtensions.end())
-		{
-			throw std::runtime_error("Required extension not supported: " + std::string(*unsupportedPropertyIt));
-		}
-
-
-		vk::InstanceCreateInfo createInfo{.pApplicationInfo        = &appInfo,
-										.enabledLayerCount       = static_cast<uint32_t>(requiredLayers.size()),
-										.ppEnabledLayerNames     = requiredLayers.data(),
-										.enabledExtensionCount   = static_cast<uint32_t>(requiredExtensions.size()),
-										.ppEnabledExtensionNames = requiredExtensions.data()};
-
-		instance = vk::raii::Instance(context, createInfo);
-	}
-
-	void setupDebugMessenger(){
-		if (!enableValidationLayers) return;
-		vk::DebugUtilsMessageSeverityFlagsEXT severityFlags(vk::DebugUtilsMessageSeverityFlagBitsEXT::eWarning |
-															vk::DebugUtilsMessageSeverityFlagBitsEXT::eError);
-		vk::DebugUtilsMessageTypeFlagsEXT     messageTypeFlags(
-				vk::DebugUtilsMessageTypeFlagBitsEXT::eGeneral | vk::DebugUtilsMessageTypeFlagBitsEXT::ePerformance | vk::DebugUtilsMessageTypeFlagBitsEXT::eValidation);
-		vk::DebugUtilsMessengerCreateInfoEXT debugUtilsMessengerCreateInfoEXT{.messageSeverity = severityFlags,
-																			.messageType     = messageTypeFlags,
-																			.pfnUserCallback = &debugCallback};
-		debugMessenger = instance.createDebugUtilsMessengerEXT( debugUtilsMessengerCreateInfoEXT );
-	}
-	
-	// For the debug messages
-	static VKAPI_ATTR vk::Bool32 VKAPI_CALL debugCallback(vk::DebugUtilsMessageSeverityFlagBitsEXT       severity,
-														vk::DebugUtilsMessageTypeFlagsEXT              type,
-														const vk::DebugUtilsMessengerCallbackDataEXT * pCallbackData,
-														void *                                         pUserData)
-	{
-		// with DebuUtilsMessageSeverityFlagBitsEXT one can filter the severity of the messages so the creation of ressources don't clutter the output
-		if(severity & (vk::DebugUtilsMessageSeverityFlagBitsEXT::eWarning | vk::DebugUtilsMessageSeverityFlagBitsEXT::eError))
-		std::cerr << "validation layer: type " << to_string(type) << " msg: " << pCallbackData->pMessage << std::endl;
-
-		return vk::False;
-	}
-
 	void createSurface()
 	{
 		VkSurfaceKHR _surface;
-		if (glfwCreateWindowSurface(*instance, window.getWindow(), nullptr, &_surface) != 0)
+		if (glfwCreateWindowSurface(*instance.getInstance(), window.getWindow(), nullptr, &_surface) != 0)
 		{
 			throw std::runtime_error("failed to create window surface!");
 		}
-		surface = vk::raii::SurfaceKHR(instance, _surface);
+		surface = vk::raii::SurfaceKHR(instance.getInstance(), _surface);
 	}
 
 	void createSyncObjects(){
@@ -290,20 +199,6 @@ class Application
 		}
 	}
 
-	std::vector<const char*> getRequiredInstanceExtensions(){
-		uint32_t glfwExtensionCount = 0;
-		auto glfwExtensions = glfwGetRequiredInstanceExtensions(&glfwExtensionCount);
-
-		// glfwExtensions is a const char** (pointer) so the addition is pointer arithmetic
-		std::vector extensions(glfwExtensions, glfwExtensions + glfwExtensionCount);
-
-		// providing an explicit callback for handling debug messages
-		if(enableValidationLayers){
-			extensions.push_back(vk::EXTDebugUtilsExtensionName);
-		}
-
-		return extensions;
-	}
 
 };
 
