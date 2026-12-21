@@ -60,13 +60,13 @@ class Application
 
 	// selects which pipeline renders the frame 
 	// TODO : later toggled by a key / button
-	bool COMPUTEPIPELINEACTIVE = false;
+	bool compute_pipeline_active = false;
 
 
   public:
 	void run()
 	{
-		window.initWindow(camera);
+		window.initWindow(camera, compute_pipeline_active);
 		gaussianLoader.loadGaussians(ASSET_DIR "single_gaussian.ply");
 		initVulkan();
 		mainLoop();
@@ -131,7 +131,7 @@ class Application
 		auto [result, imageIndex] = swapChain.getSwapChain().acquireNextImage(UINT64_MAX, *presentCompleteSemaphores[frameIndex], nullptr);
 
 		commandBuffer.getCommandBuffers()[frameIndex].reset();
-		commandBuffer.recordCommandBuffer(imageIndex, swapChain, renderTarget, COMPUTEPIPELINEACTIVE,
+		commandBuffer.recordCommandBuffer(imageIndex, swapChain, renderTarget, compute_pipeline_active,
 		                                  graphicsPipeline, computePipeline, descriptorSet);
 
 		uniformBuffer.updateUniformBuffer(camera, frameIndex, swapChain);

@@ -1,13 +1,14 @@
 #include "vulkan/Window.hpp"
 
 
-void Window::initWindow(Camera& camera)
+void Window::initWindow(Camera& camera, bool & compute_pipeline_active)
 {
     // a pointer is passed rather than a reference,
     // if having: Camera& camera as a member (and the class does not have a constructor)
     // then the member would be initialized to nullpointer AND it cannot be reassigned!
     // otherwise you could have Camera& camera and initialize it in the member initializer list on the constructor 
     this->camera = &camera;
+    this->compute_pipeline_active = &compute_pipeline_active;
 
     glfwInit();
 
@@ -27,6 +28,8 @@ void Window::initWindow(Camera& camera)
     // connect the callbacks with the windowing system
     glfwSetCursorPosCallback(window, mouseCallBack);
     glfwSetScrollCallback(window, scrollCallback);
+
+    glfwSetKeyCallback(window, keyCallback);
 
     // disable the mouse cursor on the window 
     glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
@@ -61,7 +64,7 @@ void Window::processInput(float deltaTime)
 
     if(glfwGetKey(window, GLFW_KEY_LEFT_CONTROL) == GLFW_PRESS)
         camera->processKeyboard(CameraMovement::DOWN, deltaTime);
-    
+
     // quit window 
     if(glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
         glfwSetWindowShouldClose(window, GLFW_TRUE);
@@ -111,4 +114,17 @@ void Window::scrollCallback(GLFWwindow* window, double xoffset, double yoffset)
 void Window::onScroll(double yoffset)
 {
     camera->processMouseScroll(yoffset);
+}
+
+// only calls once per event, thus holding P won't change the pipelines constantly
+void Window::keyCallback(GLFWwindow* window, int key, int scancode, int action, int mods)
+{
+    static_cast<Window*>(glfwGetWindowUserPointer(window))->onKey(key, action);
+}
+
+void Window::onKey(int key, int action)
+{
+    // only react to the initial press: holding P sends GLFW_REPEAT, which is ignored
+    if (key == GLFW_KEY_P && action == GLFW_PRESS)
+        *compute_pipeline_active = !*compute_pipeline_active;
 }
